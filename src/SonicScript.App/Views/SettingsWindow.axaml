@@ -17,10 +17,30 @@
   <Window.Styles>
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="14" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="8,2" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="TabItem:selected">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
     <Style Selector="ScrollViewer > StackPanel">
-      <Setter Property="Margin" Value="16,8,24,16" />
+      <Setter Property="Margin" Value="24,12,28,20" />
       <Setter Property="Spacing" Value="6" />
+      <Setter Property="MaxWidth" Value="760" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
   </Window.Styles>
 
@@ -38,7 +58,13 @@
     <TabControl x:Name="Tabs" TabStripPlacement="Left" Padding="0">
 
       <!-- Allgemein -->
-      <TabItem x:Name="TabGeneral" Header="{l:Tr settings.tab.general}">
+      <TabItem x:Name="TabGeneral">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="⚙" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.general}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.ui_language}" />
@@ -66,7 +92,13 @@
       </TabItem>
 
       <!-- Diktat & Tasten -->
-      <TabItem x:Name="TabDictation" Header="{l:Tr settings.tab.dictation}">
+      <TabItem x:Name="TabDictation">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="⌨" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.dictation}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.dictate}" />
@@ -145,7 +177,13 @@
       </TabItem>
 
       <!-- Spracherkennung -->
-      <TabItem x:Name="TabSpeech" Header="{l:Tr settings.tab.speech}">
+      <TabItem x:Name="TabSpeech">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="🎙" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.speech}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.speech.engine}" />
@@ -190,7 +228,13 @@
       </TabItem>
 
       <!-- KI-Modi -->
-      <TabItem x:Name="TabModes" Header="{l:Tr settings.tab.modes}">
+      <TabItem x:Name="TabModes">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="✦" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.modes}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.modes.provider}" />
@@ -266,7 +310,13 @@
       </TabItem>
 
       <!-- Apps -->
-      <TabItem x:Name="TabApps" Header="{l:Tr settings.tab.apps}">
+      <TabItem x:Name="TabApps">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="▣" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.apps}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.apps.hint}" />
@@ -302,7 +352,13 @@
       </TabItem>
 
       <!-- Notizen -->
-      <TabItem x:Name="TabNotes" Header="{l:Tr settings.tab.notes}">
+      <TabItem x:Name="TabNotes">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="✎" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.notes}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.notes.hint}" />
@@ -334,7 +390,13 @@
       </TabItem>
 
       <!-- Wörterbuch -->
-      <TabItem x:Name="TabDictionary" Header="{l:Tr settings.tab.dictionary}">
+      <TabItem x:Name="TabDictionary">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Aa" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.dictionary}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <CheckBox IsChecked="{Binding Dictionary.LearnCorrections}" Content="{l:Tr settings.dict.learn}" />
@@ -378,7 +440,13 @@
       </TabItem>
 
       <!-- Statistik & Kosten -->
-      <TabItem x:Name="TabStats" Header="{l:Tr settings.tab.stats}">
+      <TabItem x:Name="TabStats">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="▥" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.stats}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <Grid x:Name="StatsGrid" ColumnDefinitions="Auto,*,*,*,*" Margin="0,4,0,0" />
@@ -399,7 +467,13 @@
       </TabItem>
 
       <!-- Diagnose -->
-      <TabItem x:Name="TabDiagnose" Header="{l:Tr settings.tab.diagnose}">
+      <TabItem x:Name="TabDiagnose">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="✚" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.diagnose}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.diag.hint}" TextWrapping="Wrap" />
@@ -418,7 +492,13 @@
       </TabItem>
 
       <!-- Verlauf -->
-      <TabItem x:Name="TabHistory" Header="{l:Tr settings.tab.history}">
+      <TabItem x:Name="TabHistory">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="↺" Width="22" TextAlignment="Center" Opacity="0.8" />
+            <TextBlock Text="{l:Tr settings.tab.history}" />
+          </StackPanel>
+        </TabItem.Header>
         <ScrollViewer>
           <StackPanel>
             <CheckBox IsChecked="{Binding History.Enabled}" Content="{l:Tr settings.history.enabled}" />

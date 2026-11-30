@@ -13,13 +13,20 @@ namespace SonicScript.App.Tests;
 
 public sealed class TestApp : Application
 {
-    public override void Initialize() => Styles.Add(new FluentTheme());
+    public override void Initialize()
+    {
+        // Gleiche Stile wie die App (Farben, Rundungen, Überschriften)
+        Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://SonicScript/"))
+        {
+            Source = new Uri("avares://SonicScript/Styles/SonicStyles.axaml"),
+        });
+    }
 }
 
 public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<TestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<TestApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 /// <summary>
@@ -170,6 +177,32 @@ public class UiTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(w.IsRecording);
         w.Close();
+    }
+
+    /// <summary>Bildschirmfotos für die Doku/Prüfung, nur wenn SCREENSHOT_DIR gesetzt ist.</summary>
+    [AvaloniaFact]
+    public void Screenshots()
+    {
+        var dir = Environment.GetEnvironmentVariable("SCREENSHOT_DIR");
+        if (string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var w = new SettingsWindow(null!) { Width = 900, Height = 640 };
+        w.Show();
+        foreach (var (tab, i) in new[] { ("dictation", 1), ("modes", 3), ("diagnose", 8) })
+        {
+            w.SelectTab(tab);
+            Dispatcher.UIThread.RunJobs();
+            w.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"settings-{i}-{tab}.png"));
+        }
+        w.Close();
+        var ind = new RecordingIndicator();
+        ind.ShowRecording(new Core.Settings.AppSettings().FindMode("mail")!, false);
+        for (var k = 0; k < 10; k++) { ind.SetLevel(0.6f); Avalonia.Threading.DispatcherTimer.RunOnce(() => { }, TimeSpan.Zero); Dispatcher.UIThread.RunJobs(); }
+        ind.CaptureRenderedFrame()?.Save(Path.Combine(dir, "indicator.png"));
+        var q = new QuickEditWindow("hey anna could you send me the slides by friday thanks");
+        q.ShowNear(0, 0);
+        Dispatcher.UIThread.RunJobs();
+        q.CaptureRenderedFrame()?.Save(Path.Combine(dir, "quickedit.png"));
     }
 
     [Fact]
