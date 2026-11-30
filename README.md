@@ -92,6 +92,8 @@ Antwortentwürfe.
 - **Passend zur App:** SonicScript+ schreibt in Outlook/Gmail als E-Mail, in Teams/Slack/WhatsApp als Chat-Nachricht,
   in Code-Editoren ohne Listen.
 - **Textbausteine:** „Baustein Bankverbindung“ fügt den hinterlegten Text ein (Platzhalter `{datum}`, `{uhrzeit}`).
+- **Dateien transkribieren:** Tray → „Datei transkribieren …“: Audio/Video (MP3, M4A, WAV, MP4, MOV …) oder ganze
+  Ordner hineinziehen; je Datei eine Textdatei daneben, lange Aufnahmen werden an Pausen in Stücke geteilt.
 - **Mikrofon schnell wechseln:** Tray-Menü → „Mikrofon“ oder eine frei belegbare Taste, die reihum wechselt.
 - **Erinnerungen aus Notizen:** „Notiz: morgen 9 Uhr Angebot an Müller“ oder „in 2 Stunden …“ – SonicScript meldet
   sich zur Zeit (Erledigt / In 10 Min); verpasste kommen nach dem Start.
@@ -195,3 +197,10 @@ at your cursor. Speech recognition runs locally with Whisper (CPU or Vulkan GPU)
 Ollama on the same PC by default, with OpenRouter as an option. A built-in mode translates dictation into English. There are per-app modes, quick voice notes
 filed as daily Markdown, a dictionary and clipboard restore. The UI is available in German and English.
 MIT licensed.
+
+## Installation per winget
+
+Jedes Release enthält `winget-manifests.zip` (Paket `olegkel490.SonicScript`, Typ „portable“). Nach Aufnahme in das
+winget-Verzeichnis: `winget install olegkel490.SonicScript` bzw. `winget upgrade olegkel490.SonicScript`.
+Einreichen: Manifeste entpacken und mit `wingetcreate submit <Ordner>` (oder als PR an microsoft/winget-pkgs) einreichen.
+

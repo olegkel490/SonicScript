@@ -1336,6 +1336,10 @@ public sealed partial class AppController : IDisposable
         var checkUpdates = new NativeMenuItem(Strings.Get("tray.check_updates"));
         checkUpdates.Click += async (_, _) => await CheckForUpdatesAsync(manual: true);
 
+        var files = new NativeMenuItem(Strings.Get("tray.files"));
+        files.Click += (_, _) => OpenFileTranscription();
+        menu.Add(files);
+
         var history = new NativeMenuItem(Strings.Get("tray.history"));
         history.Click += (_, _) => OpenSettings("history");
         menu.Add(history);

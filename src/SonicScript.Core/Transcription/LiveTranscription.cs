@@ -139,43 +139,7 @@ public sealed class LiveTranscription : IDisposable
     /// Schnittstelle im offenen Stück: Mitte der längsten Pause zwischen 60 % des Ziels und dem Ende,
     /// ab der Maximallänge notfalls die leiseste Stelle. null = noch warten.
     /// </summary>
-    internal int? FindCut(short[] tail)
-    {
-        var frameLen = _rate * FrameMs / 1000;
-        var frames = tail.Length / frameLen;
-        var energy = new double[frames];
-        for (var f = 0; f < frames; f++)
-        {
-            double sum = 0;
-            for (var i = 0; i < frameLen; i++)
-            {
-                var v = tail[f * frameLen + i] / 32768.0;
-                sum += v * v;
-            }
-            energy[f] = Math.Sqrt(sum / frameLen);
-        }
-        var speech = SilenceTrimmer.DetectSpeech(energy);
-        var from = (int)(_o.ChunkTarget.TotalMilliseconds * 0.6 / FrameMs);
-        var maxFrames = (int)(_o.ChunkMax.TotalMilliseconds / FrameMs);
-        var to = Math.Min(frames, maxFrames);
-        var minPause = (int)(_o.MinPause.TotalMilliseconds / FrameMs);
-
-        int bestStart = -1, bestLen = 0;
-        for (var f = from; f < to;)
-        {
-            if (speech[f]) { f++; continue; }
-            var s = f;
-            while (f < to && !speech[f]) f++;
-            // Pause, die bis ans Ende reicht, ist evtl. noch nicht vorbei – trotzdem nutzbar, wenn lang genug.
-            if (f - s > bestLen) { bestLen = f - s; bestStart = s; }
-        }
-        if (bestLen >= minPause) return (bestStart + bestLen / 2) * frameLen;
-        if (frames < maxFrames) return null;
-
-        var quietest = from;
-        for (var f = from; f < maxFrames; f++) if (energy[f] < energy[quietest]) quietest = f;
-        return quietest * frameLen;
-    }
+    internal int? FindCut(short[] tail) => AudioChunker.FindCut(tail, _rate, _o.ChunkTarget, _o.ChunkMax, _o.MinPause);
 
     private async Task<string> TranscribeAsync(short[] samples, CancellationToken ct)
     {
