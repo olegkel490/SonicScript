@@ -53,6 +53,18 @@ SOFTWARE.
 | NAudio | MIT | https://github.com/naudio/NAudio |
 | System.Security.Cryptography.ProtectedData | MIT | https://github.com/dotnet/runtime |
 | Inter (Schrift, über Avalonia.Fonts.Inter) | SIL OFL 1.1 | https://github.com/rsms/inter |
+| sherpa-onnx (org.k2fsa.sherpa.onnx, inkl. ONNX Runtime) | Apache-2.0 / MIT | https://github.com/k2-fsa/sherpa-onnx |
+| SharpZipLib | MIT | https://github.com/icsharpcode/SharpZipLib |
+| System.Diagnostics.EventLog | MIT | https://github.com/dotnet/runtime |
 
 Die Whisper-Modelle (GGML-Konvertierungen der OpenAI-Whisper-Gewichte) werden nicht mitgeliefert, sondern bei Bedarf
 von Hugging Face (`ggerganov/whisper.cpp`) geladen. OpenAI Whisper steht unter MIT-Lizenz.
+
+Bei Bedarf geladen (nicht mitgeliefert):
+
+- **Parakeet TDT 0.6B v3** (NVIDIA, CC-BY-4.0), sherpa-onnx-Konvertierung von k2-fsa:
+  https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+- **llama.cpp** (`llama-server`, MIT) aus den offiziellen Releases: https://github.com/ggml-org/llama.cpp
+- **Qwen 2.5 Instruct GGUF** (Apache-2.0): https://huggingface.co/Qwen
+- **Gemma 3 GGUF** (Gemma Terms of Use): https://ai.google.dev/gemma/terms
+

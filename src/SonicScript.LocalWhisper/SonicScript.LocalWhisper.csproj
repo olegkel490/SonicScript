@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Whisper.net" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx" />
     <PackageReference Include="Whisper.net.Runtime" GeneratePathProperty="true" />
     <PackageReference Include="Whisper.net.Runtime.Vulkan" GeneratePathProperty="true" />
   </ItemGroup>

@@ -11,7 +11,7 @@ namespace SonicScript.LocalWhisper;
 /// Lokale Transkription mit whisper.cpp über Whisper.net. Nutzt Vulkan (NVIDIA/AMD/Intel), wenn verfügbar,
 /// sonst CPU. Das Modell wird einmal geladen und für alle Diktate wiederverwendet.
 /// </summary>
-public sealed class LocalWhisperTranscriber : ITranscriber, IDisposable
+public sealed class LocalWhisperTranscriber : ILocalTranscriber
 {
     private static readonly object RuntimeGate = new();
     private static bool _runtimeConfigured;

@@ -212,11 +212,11 @@ public sealed partial class SettingsWindow : Window
         result.Text = Strings.Get("setup.benchmarking");
         try
         {
-            using var t = new LocalWhisperTranscriber(_app.ModelDownloader.PathFor(model), _s.Transcription.UseGpu);
-            var rtf = await t.BenchmarkAsync(AppPaths.Recordings, CancellationToken.None);
+            using var t = LocalTranscribers.Create(model, _app.ModelDownloader.PathFor(model), _s.Transcription.UseGpu);
+            var rtf = await LocalTranscribers.BenchmarkAsync(t, AppPaths.Recordings, CancellationToken.None);
             var recommendation = ModelRecommender.RecommendAfterBenchmark(model.Id, rtf);
             result.Text = Strings.Format("settings.speech.benchmark_result", rtf * 10,
-                LocalWhisperTranscriber.LoadedRuntime ?? "?", recommendation);
+                LocalTranscribers.RuntimeName(t), recommendation);
         }
         catch (Exception ex)
         {
@@ -229,6 +229,16 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
+    private void UpdateBuiltInStatus()
+    {
+        var model = LocalLlmCatalog.Find(_s.LanguageModel.BuiltInModelId);
+        var installed = _app.LocalLlm.IsInstalled(model);
+        Get<TextBlock>("BuiltInStatus").Text = installed
+            ? Strings.Get(_app.LocalLlm.IsRunning ? "settings.builtin.running" : "settings.builtin.ready")
+            : Strings.Format("settings.builtin.missing", model.ApproxBytes / 1_000_000_000.0);
+        Get<Button>("BuiltInDownload").IsVisible = !installed;
+    }
+
     // ── KI-Modi ────────────────────────────────────────────────────────────────
 
     private void SetupModes()
@@ -237,6 +247,37 @@ public sealed partial class SettingsWindow : Window
         {
             var url = ProviderPresets.BaseUrl(_s.LanguageModel.Endpoint.Preset);
             if (url.Length > 0) Get<TextBox>("LmBaseUrl").Text = url;
+            Get<Border>("BuiltInPanel").IsVisible = _s.LanguageModel.Endpoint.Preset == ProviderPreset.BuiltIn;
+            UpdateBuiltInStatus();
+        };
+        Get<Border>("BuiltInPanel").IsVisible = _s.LanguageModel.Endpoint.Preset == ProviderPreset.BuiltIn;
+        FillCombo(Get<ComboBox>("BuiltInModel"), LocalLlmCatalog.All, m => $"{m.Name} – {m.Description}",
+            LocalLlmCatalog.Find(_s.LanguageModel.BuiltInModelId), m => { _s.LanguageModel.BuiltInModelId = m.Id; UpdateBuiltInStatus(); });
+        UpdateBuiltInStatus();
+        Get<Button>("BuiltInDownload").Click += async (_, _) =>
+        {
+            var model = LocalLlmCatalog.Find(_s.LanguageModel.BuiltInModelId);
+            var bar = Get<ProgressBar>("BuiltInProgress");
+            var button = Get<Button>("BuiltInDownload");
+            button.IsEnabled = false;
+            bar.IsVisible = true;
+            try
+            {
+                await _app.LocalLlm.InstallAsync(model, _s.Transcription.UseGpu, new Progress<double>(p => bar.Value = p), CancellationToken.None);
+                Get<TextBlock>("BuiltInStatus").Text = Strings.Get("settings.builtin.starting");
+                await _app.LocalLlm.EnsureStartedAsync(model, CancellationToken.None);
+                UpdateBuiltInStatus();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Built-in LLM", ex);
+                Get<TextBlock>("BuiltInStatus").Text = Strings.Format("setup.error", ex.Message);
+            }
+            finally
+            {
+                bar.IsVisible = false;
+                button.IsEnabled = true;
+            }
         };
         Get<TextBox>("LmKey").Watermark = _app.Secrets.Has(AppController.LanguageModelSecret)
             ? "•••••••• (" + Strings.Get("common.apikey.placeholder") + ")" : "";

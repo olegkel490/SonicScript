@@ -79,8 +79,8 @@ public sealed partial class SetupWindow : Window
 
             status.Text = Strings.Get("setup.benchmarking");
             double rtf;
-            using (var t = new LocalWhisperTranscriber(_app.ModelDownloader.PathFor(model), useGpu: true))
-                rtf = await t.BenchmarkAsync(AppPaths.Recordings, _cts.Token);
+            using (var t = LocalTranscribers.Create(model, _app.ModelDownloader.PathFor(model), useGpu: true))
+                rtf = await LocalTranscribers.BenchmarkAsync(t, AppPaths.Recordings, _cts.Token);
 
             var recommended = ModelRecommender.RecommendAfterBenchmark(model.Id, rtf);
             if (recommended == model.Id)
