@@ -92,6 +92,13 @@
             <c:HotkeyBox Width="220" HorizontalAlignment="Left" Combo="{Binding UndoHotkey}" />
             <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.undo_hint}" TextWrapping="Wrap" />
 
+            <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.quickedit}" />
+            <c:HotkeyBox Width="220" HorizontalAlignment="Left" Combo="{Binding QuickEditHotkey}" />
+            <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.quickedit_hint}" TextWrapping="Wrap" />
+
+            <CheckBox IsChecked="{Binding AdaptToApp}" Content="{l:Tr settings.adapt_to_app}" Margin="0,8,0,0" />
+            <TextBlock Classes="hint" Text="{l:Tr settings.adapt_to_app_hint}" TextWrapping="Wrap" />
+
             <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.continue}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:HotkeyBox Width="220" Combo="{Binding ContinueHotkey}" />
@@ -339,6 +346,21 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Button x:Name="AddReplacement" Content="{l:Tr common.add}" />
+
+            <TextBlock Classes="h2" Text="{l:Tr settings.snippets}" />
+            <TextBlock Classes="hint" Text="{l:Tr settings.snippets_hint}" TextWrapping="Wrap" />
+            <ItemsControl x:Name="SnippetsList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="180,*,Auto" Margin="0,0,0,6">
+                    <TextBox Text="{Binding Name}" Margin="0,0,6,0" VerticalAlignment="Top" Watermark="{l:Tr settings.snippets_name}" />
+                    <TextBox Grid.Column="1" Text="{Binding Text}" Margin="0,0,6,0" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" Watermark="{l:Tr settings.snippets_text}" />
+                    <Button Grid.Column="2" Content="✕" VerticalAlignment="Top" Command="{Binding #Root.RemoveSnippetCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="AddSnippet" Content="{l:Tr common.add}" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

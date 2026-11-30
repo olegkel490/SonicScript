@@ -24,6 +24,8 @@ public enum HotkeyAction
     PreviousMode,
     /// <summary>Zum nächsten Mikrofon wechseln.</summary>
     NextMicrophone,
+    /// <summary>Schnellmenü für markierten Text.</summary>
+    QuickEdit,
     /// <summary>An das letzte Diktat anhängen (im KI-Modus wird der ganze Text neu geglättet).</summary>
     Continue,
     /// <summary>Letztes Diktat rückgängig: erst wortgetreue Fassung, dann ganz entfernen.</summary>
@@ -44,6 +46,7 @@ public enum HotkeyEventKind
     PreviousMode,
     Undo,
     NextMicrophone,
+    QuickEdit,
 }
 
 public readonly record struct HotkeyEvent(HotkeyEventKind Kind, HotkeyBinding? Binding);
@@ -234,6 +237,7 @@ public sealed class HotkeyMatcher
                 HotkeyAction.PreviousMode => HotkeyEventKind.PreviousMode,
                 HotkeyAction.Undo => HotkeyEventKind.Undo,
                 HotkeyAction.NextMicrophone => HotkeyEventKind.NextMicrophone,
+                HotkeyAction.QuickEdit => HotkeyEventKind.QuickEdit,
                 _ => HotkeyEventKind.ToggleLibrary,
             }, match);
         }
@@ -249,7 +253,7 @@ public sealed class HotkeyMatcher
     }
 
     /// <summary>Einmalige Befehle ohne Aufnahme-Sitzung.</summary>
-    private static bool IsCommand(HotkeyAction a) => a is HotkeyAction.ToggleLibrary or HotkeyAction.NextMode or HotkeyAction.PreviousMode or HotkeyAction.Undo or HotkeyAction.NextMicrophone;
+    private static bool IsCommand(HotkeyAction a) => a is HotkeyAction.ToggleLibrary or HotkeyAction.NextMode or HotkeyAction.PreviousMode or HotkeyAction.Undo or HotkeyAction.NextMicrophone or HotkeyAction.QuickEdit;
 
     private KeyResult OnUp(int vk)
     {

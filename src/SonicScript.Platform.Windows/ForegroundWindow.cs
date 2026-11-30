@@ -9,6 +9,37 @@ public static class ForegroundWindow
 {
     public static IntPtr Current => GetForegroundWindow();
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetForegroundWindow")]
+    private static extern bool SetForegroundWindowNative(IntPtr hwnd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetCursorPos")]
+    private static extern bool GetCursorPosNative(out POINT p);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
+
+    /// <summary>Mausposition in Bildschirm-Pixeln.</summary>
+    public static (int X, int Y) CursorPosition => GetCursorPosNative(out var p) ? (p.X, p.Y) : (0, 0);
+
+    /// <summary>Fenster wieder nach vorn holen (z. B. nach dem Schnellmenü), damit Einfügen dort landet.</summary>
+    public static bool Activate(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (SetForegroundWindowNative(hwnd)) return true;
+        // Windows verweigert das manchmal – mit kurz verbundener Eingabewarteschlange klappt es zuverlässig.
+        var target = GetWindowThreadProcessId(hwnd, out _);
+        var self = GetCurrentThreadId();
+        AttachThreadInput(self, target, true);
+        try { return SetForegroundWindowNative(hwnd); }
+        finally { AttachThreadInput(self, target, false); }
+    }
+
     public static ForegroundInfo Capture()
     {
         var hwnd = GetForegroundWindow();

@@ -120,6 +120,19 @@ public class UiTests
         }
     }
 
+    [AvaloniaFact]
+    public void QuickEditWindowChoosesPreset()
+    {
+        string? chosen = "unset";
+        var w = new QuickEditWindow("hey anna could you send me the slides");
+        w.Chosen += i => chosen = i;
+        w.ShowNear(100, 100);
+        Dispatcher.UIThread.RunJobs();
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.Digit3, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(Core.Modes.QuickEditPresets.All[2].Instruction(Core.Localization.Strings.Language == "de"), chosen);
+    }
+
     [Fact]
     public void SyncedFolderIsDetected()
     {

@@ -14,7 +14,25 @@ public static class PromptBuilder
 
     public static string BuildUserMessage(string transcript) => $"{TranscriptOpen}\n{transcript}\n{TranscriptClose}";
 
-    public static string BuildSystemPrompt(ModeDefinition mode, string? language, IReadOnlyList<string> terms)
+    /// <summary>Hinweis, wohin der Text eingefügt wird (nur für "SonicScript+").</summary>
+    public static string? AppHint(Text.AppCategory category, bool de) => category switch
+    {
+        Text.AppCategory.Email => de
+            ? "Der Text wird in eine E-Mail eingefügt: Formatiere ihn als E-Mail mit Anrede in eigener Zeile (falls diktiert oder passend), kurzen Absätzen und Grußformel (falls diktiert)."
+            : "The text goes into an e-mail: format it as an e-mail with a greeting on its own line (if dictated or fitting), short paragraphs and a sign-off (if dictated).",
+        Text.AppCategory.Chat => de
+            ? "Der Text wird in einen Chat (Teams, Slack, WhatsApp) eingefügt: kurz, natürlich und locker-korrekt, ohne Anrede-Floskeln und Grußformel, höchstens kurze Absätze."
+            : "The text goes into a chat (Teams, Slack, WhatsApp): short, natural and casual but correct, no formal greeting or sign-off, at most short paragraphs.",
+        Text.AppCategory.Code => de
+            ? "Der Text wird in einen Code-Editor oder ein Terminal eingefügt: schlichter Text ohne Aufzählungszeichen und Markdown; Code-Bezeichner, Befehle und Dateinamen exakt übernehmen."
+            : "The text goes into a code editor or terminal: plain text without bullets or Markdown; keep code identifiers, commands and file names exact.",
+        Text.AppCategory.Document => de
+            ? "Der Text wird in ein Dokument eingefügt: vollständige Sätze, sinnvolle Absätze, sachlicher Stil."
+            : "The text goes into a document: complete sentences, sensible paragraphs, factual style.",
+        _ => null,
+    };
+
+    public static string BuildSystemPrompt(ModeDefinition mode, string? language, IReadOnlyList<string> terms, Text.AppCategory app = Text.AppCategory.None)
     {
         var de = IsGerman(language);
         var sb = new StringBuilder();
@@ -26,6 +44,7 @@ public static class PromptBuilder
 
         var custom = mode.Instruction?.Trim();
         sb.AppendLine(string.IsNullOrEmpty(custom) ? DefaultInstruction(mode.Kind, de) : custom);
+        if (mode.Kind == ModeKind.Improve && AppHint(app, de) is { } hint) sb.AppendLine(hint);
         sb.AppendLine();
 
         if (terms.Count > 0)

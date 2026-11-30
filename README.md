@@ -87,6 +87,11 @@ Antwortentwürfe.
   - Standard ist Zwischenablage + Strg+V. Die vorherige Zwischenablage wird mit allen Formaten wiederhergestellt.
   - Ist die Zwischenablage gesperrt, wird getippt.
   - Hat das Fenster gewechselt oder ist ein Passwortfeld aktiv, landet der Text nur in der Zwischenablage.
+- **Schnellmenü für markierten Text** (`Strg+Alt+K`): Verbessern, Rechtschreibung, Kürzen, Ausführlicher, Professionell,
+  Locker, Aufzählung, To-do-Liste, Übersetzen – per Klick oder Ziffer, oder eigene Anweisung tippen bzw. sprechen.
+- **Passend zur App:** SonicScript+ schreibt in Outlook/Gmail als E-Mail, in Teams/Slack/WhatsApp als Chat-Nachricht,
+  in Code-Editoren ohne Listen.
+- **Textbausteine:** „Baustein Bankverbindung“ fügt den hinterlegten Text ein (Platzhalter `{datum}`, `{uhrzeit}`).
 - **Mikrofon schnell wechseln:** Tray-Menü → „Mikrofon“ oder eine frei belegbare Taste, die reihum wechselt.
 - **Erinnerungen aus Notizen:** „Notiz: morgen 9 Uhr Angebot an Müller“ oder „in 2 Stunden …“ – SonicScript meldet
   sich zur Zeit (Erledigt / In 10 Min); verpasste kommen nach dem Start.
