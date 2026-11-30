@@ -51,6 +51,9 @@ Antwortentwürfe.
 
 ## Funktionen
 
+Neues Erscheinungsbild ab 0.15: ruhige Blau-Türkis-Akzentfarbe, Seitenleiste mit Symbolen in den Einstellungen,
+abgerundete Bedienelemente und eine animierte Wellenform während der Aufnahme (Bernstein-Welle beim Verarbeiten).
+
 - **Lokale Spracherkennung:** whisper.cpp über Whisper.net. Die Einrichtung schlägt ein Modell passend zur
   Hardware vor und misst danach die Geschwindigkeit. Cloud-Erkennung ist optional, über OpenRouter oder eine
   OpenAI-kompatible Adresse.
