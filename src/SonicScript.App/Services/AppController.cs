@@ -1336,6 +1336,10 @@ public sealed partial class AppController : IDisposable
         var checkUpdates = new NativeMenuItem(Strings.Get("tray.check_updates"));
         checkUpdates.Click += async (_, _) => await CheckForUpdatesAsync(manual: true);
 
+        var meeting = new NativeMenuItem(Strings.Get("tray.meeting"));
+        meeting.Click += (_, _) => OpenMeeting();
+        menu.Add(meeting);
+
         var files = new NativeMenuItem(Strings.Get("tray.files"));
         files.Click += (_, _) => OpenFileTranscription();
         menu.Add(files);
@@ -1487,6 +1491,7 @@ public sealed partial class AppController : IDisposable
     public void Dispose()
     {
         _hookWatchdog?.Stop();
+        _meetingCapture?.Dispose();
         _reminderTimer?.Stop();
         _hook.Dispose();
         _recorder.Dispose();

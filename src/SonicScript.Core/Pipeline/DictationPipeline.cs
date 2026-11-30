@@ -95,6 +95,15 @@ public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? cha
         return result with { UsedFallbackTranscriber = tr.Fallback };
     }
 
+    /// <summary>Meeting-Mitschrift zusammenfassen (Zusammenfassung, Entscheidungen, Aufgaben). null = kein Sprachmodell / Fehler.</summary>
+    public async Task<(string? Summary, string? Error)> SummarizeMeetingAsync(string transcript, bool german, CancellationToken ct)
+    {
+        if (chat is null) return (null, "not_configured");
+        var text = transcript.Length > 60000 ? transcript[..60000] : transcript;
+        var a = await CompleteGuardedAsync(PromptBuilder.BuildMeetingSummaryPrompt(german), PromptBuilder.BuildUserMessage(text), 0.2, text, ModeKind.Custom, ct).ConfigureAwait(false);
+        return a.Error is null && a.Verdict == RewriteVerdict.Ok ? (a.Cleaned, null) : (null, a.Error ?? a.Verdict.ToString());
+    }
+
     /// <summary>Nur erkennen (Stille kürzen, ggf. Ersatz-Erkennung). null = keine Sprache.</summary>
     public Task<TranscriptionResult?> TranscribeFileAsync(string audioPath, AppSettings settings, CancellationToken ct) =>
         TranscribeAsync(audioPath, settings, ct);
