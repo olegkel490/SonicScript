@@ -92,6 +92,9 @@ Antwortentwürfe.
 - **Passend zur App:** SonicScript+ schreibt in Outlook/Gmail als E-Mail, in Teams/Slack/WhatsApp als Chat-Nachricht,
   in Code-Editoren ohne Listen.
 - **Textbausteine:** „Baustein Bankverbindung“ fügt den hinterlegten Text ein (Platzhalter `{datum}`, `{uhrzeit}`).
+- **Meeting-Mitschrift:** Tray → „Meeting aufnehmen …“: Mikrofon und PC-Ton (Teams, Zoom …) getrennt aufnehmen,
+  Live-Mitschrift mit Sprechern (Mikrofon = du, PC-Ton = Teilnehmer, Namen änderbar), danach Zusammenfassung mit
+  Entscheidungen und Aufgaben (wird im Notizordner unter „Meetings“ abgelegt), Export als Markdown oder PDF.
 - **Dateien transkribieren:** Tray → „Datei transkribieren …“: Audio/Video (MP3, M4A, WAV, MP4, MOV …) oder ganze
   Ordner hineinziehen; je Datei eine Textdatei daneben, lange Aufnahmen werden an Pausen in Stücke geteilt.
 - **Mikrofon schnell wechseln:** Tray-Menü → „Mikrofon“ oder eine frei belegbare Taste, die reihum wechselt.

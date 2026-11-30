@@ -159,6 +159,19 @@ public class UiTests
         }
     }
 
+    [AvaloniaFact]
+    public void MeetingWindowShowsSegments()
+    {
+        var w = new MeetingWindow("Ich");
+        w.Show();
+        var segs = new[] { new Core.Meetings.MeetingSegment(1, TimeSpan.Zero, TimeSpan.FromSeconds(5), "Hallo.") };
+        w.AddSegment(segs[0], segs);
+        w.SetLevel(0, 0.5f);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(w.IsRecording);
+        w.Close();
+    }
+
     [Fact]
     public void SyncedFolderIsDetected()
     {
