@@ -32,6 +32,7 @@ public sealed partial class SettingsWindow : Window
         RemoveModeCommand = new RelayCommand<ModeDefinition>(m => _s.Modes.Remove(m));
         RemoveRuleCommand = new RelayCommand<AppRule>(r => _s.AppRules.Remove(r));
         RemoveReplacementCommand = new RelayCommand<Replacement>(r => _s.Dictionary.Replacements.Remove(r));
+        RemoveSnippetCommand = new RelayCommand<Snippet>(r => _s.Snippets.Remove(r));
         AvaloniaXamlLoader.Load(this);
         DataContext = _s;
         if (app is null) return; // Designer
@@ -53,6 +54,7 @@ public sealed partial class SettingsWindow : Window
     public ICommand RemoveModeCommand { get; }
     public ICommand RemoveRuleCommand { get; }
     public ICommand RemoveReplacementCommand { get; }
+    public ICommand RemoveSnippetCommand { get; }
 
     private T Get<T>(string name) where T : Control => this.FindControl<T>(name)!;
 
@@ -297,6 +299,7 @@ public sealed partial class SettingsWindow : Window
             Activate();
         };
         Get<Button>("AddReplacement").Click += (_, _) => _s.Dictionary.Replacements.Add(new Replacement());
+        Get<Button>("AddSnippet").Click += (_, _) => _s.Snippets.Add(new Snippet());
         Get<Button>("BrowseNotes").Click += async (_, _) =>
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false });
@@ -319,6 +322,7 @@ public sealed partial class SettingsWindow : Window
         Get<ItemsControl>("ModesList").ItemsSource = _s.Modes;
         Get<ItemsControl>("RulesList").ItemsSource = _s.AppRules;
         Get<ItemsControl>("ReplacementsList").ItemsSource = _s.Dictionary.Replacements;
+        Get<ItemsControl>("SnippetsList").ItemsSource = _s.Snippets;
     }
 
     private void RenderHistory()
@@ -576,7 +580,7 @@ public sealed partial class SettingsWindow : Window
     private void Save()
     {
         var error = Get<TextBlock>("SaveError");
-        var names = new Dictionary<string, string> { ["dictate"] = Strings.Get("settings.hotkey.dictate"), ["note"] = Strings.Get("settings.notes.hotkey"), ["library"] = Strings.Get("settings.notes.library_hotkey"), ["edit"] = Strings.Get("settings.hotkey.edit"), ["next"] = Strings.Get("settings.hotkey.next"), ["prev"] = Strings.Get("settings.hotkey.prev"), ["undo"] = Strings.Get("settings.hotkey.undo"), ["continue"] = Strings.Get("settings.hotkey.continue"), ["mic"] = Strings.Get("settings.hotkey.microphone") };
+        var names = new Dictionary<string, string> { ["dictate"] = Strings.Get("settings.hotkey.dictate"), ["note"] = Strings.Get("settings.notes.hotkey"), ["library"] = Strings.Get("settings.notes.library_hotkey"), ["edit"] = Strings.Get("settings.hotkey.edit"), ["next"] = Strings.Get("settings.hotkey.next"), ["prev"] = Strings.Get("settings.hotkey.prev"), ["undo"] = Strings.Get("settings.hotkey.undo"), ["continue"] = Strings.Get("settings.hotkey.continue"), ["mic"] = Strings.Get("settings.hotkey.microphone"), ["quickedit"] = Strings.Get("settings.hotkey.quickedit") };
         foreach (var m in _s.Modes) names["mode:" + m.Id] = m.Name;
         var conflicts = HotkeyConflicts.Find(_s.BuildHotkeyBindings());
         var blocking = conflicts.Where(c => c.Kind != ConflictKind.ReservedBySystem).ToList();
@@ -597,6 +601,7 @@ public sealed partial class SettingsWindow : Window
             .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
         _s.Dictionary.Replacements.RemoveAll(r => string.IsNullOrWhiteSpace(r.From));
         _s.AppRules.RemoveAll(r => string.IsNullOrWhiteSpace(r.ProcessName) && string.IsNullOrWhiteSpace(r.TitleContains));
+        foreach (var empty in _s.Snippets.Where(x => string.IsNullOrWhiteSpace(x.Name) || string.IsNullOrWhiteSpace(x.Text)).ToList()) _s.Snippets.Remove(empty);
 
         var cloudKey = Get<TextBox>("CloudKey").Text;
         if (!string.IsNullOrEmpty(cloudKey)) _app.Secrets.Save(AppController.TranscriptionSecret, cloudKey.Trim());

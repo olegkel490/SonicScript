@@ -1,3 +1,4 @@
+using SonicScript.Core.Transcription;
 using SonicScript.Core.Hotkeys;
 using SonicScript.Core.Modes;
 using SonicScript.Core.Reminders;
@@ -177,5 +178,62 @@ public class StaleKeyTests
         Assert.Null(m.ForgetReleasedKeys(_ => true));
         Assert.Empty(m.LastForgotten);
         Assert.NotNull(m.ActiveBinding);
+    }
+}
+
+public class QuickEditSnippetAppTests
+{
+    [Theory]
+    [InlineData("OUTLOOK", "Posteingang", Text.AppCategory.Email)]
+    [InlineData("chrome", "Posteingang (3) - anna@firma.de - Gmail", Text.AppCategory.Email)]
+    [InlineData("ms-teams", "Chat | Microsoft Teams", Text.AppCategory.Chat)]
+    [InlineData("chrome", "WhatsApp", Text.AppCategory.Chat)]
+    [InlineData("Code", "main.cs - Visual Studio Code", Text.AppCategory.Code)]
+    [InlineData("WINWORD", "Bericht.docx", Text.AppCategory.Document)]
+    [InlineData("chrome", "Wikipedia", Text.AppCategory.None)]
+    public void ClassifiesApps(string process, string title, Text.AppCategory expected) =>
+        Assert.Equal(expected, Text.AppContextClassifier.Classify(process, title));
+
+    [Fact]
+    public void ImprovePromptGetsAppHintOthersNot()
+    {
+        var s = new AppSettings();
+        Assert.Contains("Chat", PromptBuilder.BuildSystemPrompt(s.FindMode(BuiltInModes.ImproveId)!, "de", [], Text.AppCategory.Chat));
+        Assert.DoesNotContain("Chat (Teams", PromptBuilder.BuildSystemPrompt(s.FindMode(BuiltInModes.MailId)!, "de", [], Text.AppCategory.Chat));
+    }
+
+    [Theory]
+    [InlineData("Baustein Bankverbindung.", true)]
+    [InlineData("Textbaustein: bank verbindung", true)]
+    [InlineData("Bankverbindung", true)]
+    [InlineData("Schick mir die Bankverbindung", false)]
+    public void MatchesSnippets(string dictation, bool expected)
+    {
+        var snippets = new[] { new Snippet { Name = "Bankverbindung", Text = "IBAN DE00 …" } };
+        Assert.Equal(expected, Text.SnippetMatcher.Match(dictation, snippets) is not null);
+    }
+
+    [Fact]
+    public async Task SnippetIsInsertedWithoutLanguageModel()
+    {
+        var s = new AppSettings();
+        s.Snippets.Add(new Snippet { Name = "Gruß", Text = "Viele Grüße, {datum}" });
+        var r = await new Pipeline.DictationPipeline(new NoopTranscriber(), null).RunTranscriptAsync(
+            new TranscriptionResult("Baustein Gruß", "de"), s.FindMode(BuiltInModes.ImproveId)!, s, default);
+        Assert.StartsWith("Viele Grüße, ", r.Final);
+        Assert.Equal("Gruß", r.Snippet);
+        Assert.Equal(Pipeline.DictationWarning.None, r.Warning);
+    }
+
+    [Fact]
+    public void PresetsAreComplete()
+    {
+        Assert.True(QuickEditPresets.All.Count is >= 8 and <= 10);
+        Assert.All(QuickEditPresets.All, p => Assert.False(string.IsNullOrWhiteSpace(p.Instruction(true)) || string.IsNullOrWhiteSpace(p.Instruction(false))));
+    }
+
+    private sealed class NoopTranscriber : ITranscriber
+    {
+        public Task<TranscriptionResult> TranscribeAsync(TranscriptionRequest request, CancellationToken ct) => throw new NotSupportedException();
     }
 }

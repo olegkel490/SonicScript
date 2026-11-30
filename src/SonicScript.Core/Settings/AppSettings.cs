@@ -7,7 +7,7 @@ namespace SonicScript.Core.Settings;
 
 public sealed class AppSettings
 {
-    public const int CurrentSchema = 7;
+    public const int CurrentSchema = 8;
 
     /// <summary>Fehlt in alten Dateien → 1 (Migration in <see cref="Normalize"/>).</summary>
     public int SchemaVersion { get; set; } = 1;
@@ -34,6 +34,16 @@ public sealed class AppSettings
     /// <summary>Letztes Diktat zurücknehmen: 1. Druck wortgetreue Fassung statt KI-Text, 2. Druck ganz entfernen.</summary>
     public KeyCombo UndoHotkey { get; set; } = DefaultUndoHotkey;
     public static readonly KeyCombo DefaultUndoHotkey = new(KeyModifiers.Ctrl | KeyModifiers.Alt, 'Z');
+
+    /// <summary>Schnellmenü für markierten Text (Verbessern, Kürzen, Übersetzen … oder eigene Anweisung).</summary>
+    public KeyCombo QuickEditHotkey { get; set; } = DefaultQuickEditHotkey;
+    public static readonly KeyCombo DefaultQuickEditHotkey = new(KeyModifiers.Ctrl | KeyModifiers.Alt, 'K');
+
+    /// <summary>"SonicScript+" formatiert passend zur App (E-Mail, Chat, Code, Dokument).</summary>
+    public bool AdaptToApp { get; set; } = true;
+
+    /// <summary>Textbausteine ("Baustein Bankverbindung").</summary>
+    public ObservableCollection<Snippet> Snippets { get; set; } = [];
 
     /// <summary>Zum nächsten Mikrofon wechseln (Standard: keine Taste; schneller Wechsel auch im Tray-Menü).</summary>
     public KeyCombo MicrophoneHotkey { get; set; } = KeyCombo.None;
@@ -135,6 +145,11 @@ public sealed class AppSettings
         if (SchemaVersion < 5) MigrateToSchema5();
         if (SchemaVersion < 6) MigrateToSchema6();
         if (SchemaVersion < 7) MigrateToSchema7();
+        if (SchemaVersion < 8)
+        {
+            var others = BuildHotkeyBindings().Where(b => b.Id != "quickedit").Select(b => b.Combo);
+            if (others.Contains(QuickEditHotkey)) QuickEditHotkey = KeyCombo.None;
+        }
         SchemaVersion = CurrentSchema;
     }
 
@@ -232,6 +247,7 @@ public sealed class AppSettings
         yield return new HotkeyBinding("undo", UndoHotkey, TriggerMode.Toggle, HotkeyAction.Undo);
         yield return new HotkeyBinding("continue", ContinueHotkey, ContinueTrigger, HotkeyAction.Continue);
         yield return new HotkeyBinding("mic", MicrophoneHotkey, TriggerMode.Toggle, HotkeyAction.NextMicrophone);
+        yield return new HotkeyBinding("quickedit", QuickEditHotkey, TriggerMode.Toggle, HotkeyAction.QuickEdit);
     }
 
     public const string EditEntryId = "action:edit";
@@ -294,6 +310,7 @@ public sealed class AppSettings
         Insertion.RestoreDelayMs = Math.Clamp(Insertion.RestoreDelayMs, 100, 5000);
         DuckLevelPercent = Math.Clamp(DuckLevelPercent, 0, 100);
         Dictionary.IgnoredSuggestions ??= [];
+        Snippets ??= [];
         CostLimitMonthlyUsd = Math.Clamp(CostLimitMonthlyUsd, 0, 100000);
     }
 }
@@ -483,6 +500,12 @@ public sealed class DictionarySettings
             Replacements.Add(new Replacement { From = from, To = to });
         if (!Terms.Contains(to)) Terms.Add(to);
     }
+}
+
+public sealed class Snippet
+{
+    public string Name { get; set; } = "";
+    public string Text { get; set; } = "";
 }
 
 public sealed class Replacement

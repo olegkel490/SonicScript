@@ -41,6 +41,9 @@ public sealed record DictationResult(
     /// <summary>Cloud-Erkennung fiel aus, lokal erkannt.</summary>
     public bool UsedFallbackTranscriber { get; init; }
 
+    /// <summary>Name des eingefügten Textbausteins, falls einer erkannt wurde.</summary>
+    public string? Snippet { get; init; }
+
     /// <summary>Hauptmodell fiel aus, Ersatzmodell hat geantwortet.</summary>
     public bool UsedFallbackModel { get; init; }
 }
@@ -56,6 +59,9 @@ public sealed class TranscriptionFailedException(string message, Exception inner
 /// <param name="fallbackTranscriber">Ersatz-Erkennung (z. B. lokal), wenn die Erkennung fehlschlägt.</param>
 public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? chat, IChatClient? fallbackChat = null, ITranscriber? fallbackTranscriber = null)
 {
+    /// <summary>Art der Ziel-App (für "SonicScript+" passend zur App formatieren).</summary>
+    public AppCategory TargetApp { get; init; }
+
     /// <param name="allowKeywords">Sprachbefehle am Anfang auswerten (nur beim normalen Diktat).</param>
     public async Task<DictationResult> RunAsync(string audioPath, ModeDefinition mode, AppSettings settings, CancellationToken ct, bool allowKeywords = false, string? replyTo = null)
     {
@@ -72,6 +78,13 @@ public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? cha
         var language = tr.Language ?? (settings.Transcription.Language == "auto" ? null : settings.Transcription.Language);
         var dictionary = new DictionaryApplier(settings.Dictionary);
         var verbatim = PostProcess(tr.Text, language, dictionary);
+
+        if (SnippetMatcher.Match(verbatim, settings.Snippets) is { } snippet)
+            return new DictationResult(verbatim, SnippetMatcher.Expand(snippet.Text, DateTime.Now), language, mode, DictationWarning.None, null)
+            {
+                UsedFallbackTranscriber = tr.Fallback,
+                Snippet = snippet.Name,
+            };
 
         if (allowKeywords && settings.VoiceKeywords && ModeKeywords.Detect(verbatim, settings) is { } kw)
         {
@@ -152,7 +165,7 @@ public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? cha
         var reply = mode.Kind == ModeKind.Reply && !string.IsNullOrWhiteSpace(replyTo);
         var system = reply
             ? PromptBuilder.BuildReplySystemPrompt(mode, language, settings.Dictionary.Terms)
-            : PromptBuilder.BuildSystemPrompt(mode, language, settings.Dictionary.Terms);
+            : PromptBuilder.BuildSystemPrompt(mode, language, settings.Dictionary.Terms, settings.AdaptToApp ? TargetApp : AppCategory.None);
         var user = reply ? PromptBuilder.BuildReplyUserMessage(replyTo!, verbatim) : PromptBuilder.BuildUserMessage(verbatim);
         var a = await CompleteGuardedAsync(system, user, mode.Temperature, verbatim, mode.Kind, ct).ConfigureAwait(false);
 
@@ -179,11 +192,16 @@ public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? cha
 
     public async Task<DictationResult> RunEditTranscriptAsync(TranscriptionResult? tr, string selectedText, AppSettings settings, CancellationToken ct)
     {
-        var mode = EditMode;
-        if (tr is null) return new DictationResult("", "", null, mode, DictationWarning.None, null);
-
+        if (tr is null) return new DictationResult("", "", null, EditMode, DictationWarning.None, null);
         var language = tr.Language ?? (settings.Transcription.Language == "auto" ? null : settings.Transcription.Language);
-        var instruction = HallucinationFilter.Clean(tr.Text);
+        return await EditTextAsync(selectedText, HallucinationFilter.Clean(tr.Text), language, settings, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Anweisung (gesprochen, getippt oder aus dem Schnellmenü) auf markierten Text anwenden.</summary>
+    public async Task<DictationResult> EditTextAsync(string selectedText, string instruction, string? language, AppSettings settings, CancellationToken ct)
+    {
+        var mode = EditMode;
+        instruction = instruction.Trim();
         if (instruction.Length == 0) return new DictationResult("", "", language, mode, DictationWarning.None, null);
         if (chat is null) return new DictationResult(instruction, "", language, mode, DictationWarning.ModeNotConfigured, null);
 

@@ -44,6 +44,9 @@ public sealed partial class AppController : IDisposable
         public required bool IsEdit { get; init; }
         /// <summary>An das letzte Diktat anhängen.</summary>
         public bool IsContinue { get; init; }
+        /// <summary>Gesprochene Anweisung aus dem Schnellmenü (Markierung schon gelesen).</summary>
+        public bool FromQuickEdit { get; init; }
+        public string? PresetSelection { get; init; }
         /// <summary>Text vor dem Cursor / Auswahl / Passwortfeld – wird beim Start im Hintergrund gelesen.</summary>
         public required Task<FocusContext?> Context { get; init; }
         /// <summary>Länger als die Antipp-Schwelle gehalten → echte Aufnahme (Ton, Ducking, Anzeige).</summary>
@@ -269,6 +272,10 @@ public sealed partial class AppController : IDisposable
             case HotkeyEventKind.NextMicrophone:
                 NextMicrophone();
                 break;
+            case HotkeyEventKind.QuickEdit:
+                if (_recording is { FromQuickEdit: true }) _ = StopAsync();
+                else _ = ShowQuickEditAsync();
+                break;
         }
     }
 
@@ -388,7 +395,7 @@ public sealed partial class AppController : IDisposable
     }
 
 
-    private void StartRecording(HotkeyBinding binding)
+    private void StartRecording(HotkeyBinding binding, ForegroundInfo? targetOverride = null, string? presetSelection = null)
     {
         if (_recording is not null || _processing is not null)
         {
@@ -415,7 +422,7 @@ public sealed partial class AppController : IDisposable
             return;
         }
 
-        var target = ForegroundWindow.Capture();
+        var target = targetOverride ?? ForegroundWindow.Capture();
         var session = new Session
         {
             Binding = binding,
@@ -423,7 +430,9 @@ public sealed partial class AppController : IDisposable
             IsContinue = binding.Action == HotkeyAction.Continue,
             IsNote = isNote,
             IsEdit = binding.Action == HotkeyAction.EditSelection || entry?.Kind == CycleKind.Edit,
-            Context = FocusContextReader.CaptureAsync(TimeSpan.FromMilliseconds(600)),
+            FromQuickEdit = presetSelection is not null,
+            PresetSelection = presetSelection,
+            Context = presetSelection is not null ? Task.FromResult<FocusContext?>(null) : FocusContextReader.CaptureAsync(TimeSpan.FromMilliseconds(600)),
             Target = target,
             AudioPath = Path.Combine(AppPaths.Recordings, $"rec-{Guid.NewGuid():N}.wav"),
             Settings = settings,
@@ -594,7 +603,7 @@ public sealed partial class AppController : IDisposable
         try
         {
             var transcriber = EnsureTranscriber() ?? throw new InvalidOperationException("no_transcriber");
-            var pipeline = CreatePipeline(transcriber, s.Settings);
+            var pipeline = CreatePipeline(transcriber, s.Settings, s.Target.App);
             var context = await s.Context;
             var (live, transcript) = await FinishLiveAsync(s);
             if (s.IsEdit)
@@ -690,7 +699,7 @@ public sealed partial class AppController : IDisposable
     /// <summary>"Auswahl bearbeiten": Markierung holen, Anweisung anwenden, Ergebnis ersetzt die Markierung.</summary>
     private async Task EditSelectionAsync(Session s, DictationPipeline pipeline, string audioPath, FocusContext? context, bool live, TranscriptionResult? transcript)
     {
-        var selected = context?.SelectedText;
+        var selected = s.PresetSelection ?? context?.SelectedText;
         if (string.IsNullOrEmpty(selected) && ForegroundWindow.Current == s.Target.Handle)
             selected = await TextInserter.CopySelectionAsync();
         if (string.IsNullOrEmpty(selected))
@@ -1110,8 +1119,11 @@ public sealed partial class AppController : IDisposable
     }
 
     /// <summary>Pipeline mit Absicherung: Ersatzmodell und – bei Cloud-Erkennung – lokale Ersatz-Erkennung.</summary>
-    public DictationPipeline CreatePipeline(ITranscriber transcriber, AppSettings s) =>
-        new(transcriber, CreateChatClient(s), CreateChatClient(s, fallback: true), LocalFallbackTranscriber(s));
+    public DictationPipeline CreatePipeline(ITranscriber transcriber, AppSettings s, Core.Rules.ForegroundApp? target = null) =>
+        new(transcriber, CreateChatClient(s), CreateChatClient(s, fallback: true), LocalFallbackTranscriber(s))
+        {
+            TargetApp = target is null ? AppCategory.None : AppContextClassifier.Classify(target.ProcessName, target.WindowTitle),
+        };
 
     private LocalWhisperTranscriber? _localFallback;
     private string? _localFallbackKey;
