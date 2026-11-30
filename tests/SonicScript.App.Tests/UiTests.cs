@@ -133,6 +133,32 @@ public class UiTests
         Assert.Equal(Core.Modes.QuickEditPresets.All[2].Instruction(Core.Localization.Strings.Language == "de"), chosen);
     }
 
+    [AvaloniaFact]
+    public void FileTranscribeWindowQueuesFiles()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ss-files-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "a.mp3"), "x");
+            File.WriteAllText(Path.Combine(dir, "b.pdf"), "x");
+            var seen = new List<string>();
+            var w = new FileTranscribeWindow
+            {
+                Transcribe = (p, _, _) => { seen.Add(p); return Task.FromResult(p + ".txt"); },
+            };
+            w.Show();
+            w.Enqueue([dir]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal([Path.Combine(dir, "a.mp3")], seen);
+            w.Close();
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
     [Fact]
     public void SyncedFolderIsDetected()
     {
