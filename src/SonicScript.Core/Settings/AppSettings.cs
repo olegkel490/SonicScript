@@ -368,6 +368,9 @@ public sealed class LanguageModelSettings
         Model = "qwen3:4b",
     };
 
+    /// <summary>Modell für den Anbieter "Eingebaut (offline)".</summary>
+    public string BuiltInModelId { get; set; } = "qwen2.5-3b";
+
     /// <summary>Ersatzmodell beim selben Anbieter, falls das Hauptmodell ausfällt (leer = keins).</summary>
     public string FallbackModel { get; set; } = "";
 }
@@ -379,6 +382,8 @@ public enum ProviderPreset
     OpenRouter,
     OpenAI,
     Custom,
+    /// <summary>Eingebaut: llama.cpp + GGUF-Modell auf diesem PC, ohne Internet und ohne Ollama.</summary>
+    BuiltIn,
 }
 
 public sealed class EndpointSettings

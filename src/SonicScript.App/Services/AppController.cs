@@ -102,6 +102,7 @@ public sealed partial class AppController : IDisposable
         Stats = new UsageStats(AppPaths.Stats);
         Http = CreateHttpClient();
         ModelDownloader = new ModelDownloader(Http, AppPaths.Models);
+        LocalLlm = new LocalLlmServer(Http, Path.Combine(AppPaths.Local, "llm"));
     }
 
     public AppSettings Settings { get; private set; }
@@ -112,6 +113,7 @@ public sealed partial class AppController : IDisposable
     public ReminderStore Reminders { get; }
     public HttpClient Http { get; }
     public ModelDownloader ModelDownloader { get; }
+    public LocalLlmServer LocalLlm { get; }
 
     public static Version CurrentVersion =>
         typeof(AppController).Assembly.GetName().Version is { } v ? new Version(v.Major, v.Minor, Math.Max(0, v.Build)) : new Version(0, 1, 0);
@@ -1089,7 +1091,7 @@ public sealed partial class AppController : IDisposable
             {
                 var model = WhisperModelCatalog.Find(s.Transcription.LocalModelId);
                 if (model is null || !ModelDownloader.IsInstalled(model)) return null;
-                _transcriber = new LocalWhisperTranscriber(ModelDownloader.PathFor(model), s.Transcription.UseGpu);
+                _transcriber = LocalTranscribers.Create(model, ModelDownloader.PathFor(model), s.Transcription.UseGpu);
             }
             else
             {
@@ -1108,11 +1110,11 @@ public sealed partial class AppController : IDisposable
 
     private void PreloadTranscriber()
     {
-        if (EnsureTranscriber() is LocalWhisperTranscriber local)
+        if (EnsureTranscriber() is ILocalTranscriber local)
         {
             _ = Task.Run(() =>
             {
-                try { local.Preload(); Log.Info("Whisper runtime: " + LocalWhisperTranscriber.LoadedRuntime); }
+                try { local.Preload(); Log.Info("Local runtime: " + LocalTranscribers.RuntimeName(local)); }
                 catch (Exception ex) { Log.Error("Preload", ex); }
             });
         }
@@ -1125,7 +1127,7 @@ public sealed partial class AppController : IDisposable
             TargetApp = target is null ? AppCategory.None : AppContextClassifier.Classify(target.ProcessName, target.WindowTitle),
         };
 
-    private LocalWhisperTranscriber? _localFallback;
+    private ILocalTranscriber? _localFallback;
     private string? _localFallbackKey;
 
     /// <summary>Lokales Whisper als Ersatz, wenn die Cloud-Erkennung ausfällt (nur wenn ein Modell installiert ist).</summary>
@@ -1138,7 +1140,7 @@ public sealed partial class AppController : IDisposable
         if (_localFallback is null || _localFallbackKey != key)
         {
             _localFallback?.Dispose();
-            _localFallback = new LocalWhisperTranscriber(ModelDownloader.PathFor(model), s.Transcription.UseGpu);
+            _localFallback = LocalTranscribers.Create(model, ModelDownloader.PathFor(model), s.Transcription.UseGpu);
             _localFallbackKey = key;
         }
         return _localFallback;
@@ -1147,6 +1149,12 @@ public sealed partial class AppController : IDisposable
     public IChatClient? CreateChatClient(AppSettings s, bool fallback = false)
     {
         var e = s.LanguageModel.Endpoint;
+        if (e.Preset == ProviderPreset.BuiltIn)
+        {
+            if (fallback) return null;
+            var model = LocalLlmCatalog.Find(s.LanguageModel.BuiltInModelId);
+            return LocalLlm.IsInstalled(model) ? new BuiltInChatClient(LocalLlm, model, Http) : null;
+        }
         if (fallback)
         {
             var fm = s.LanguageModel.FallbackModel?.Trim();
@@ -1491,6 +1499,7 @@ public sealed partial class AppController : IDisposable
     public void Dispose()
     {
         _hookWatchdog?.Stop();
+        LocalLlm.Dispose();
         _meetingCapture?.Dispose();
         _reminderTimer?.Stop();
         _hook.Dispose();

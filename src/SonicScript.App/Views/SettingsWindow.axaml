@@ -211,6 +211,18 @@
               <TextBox x:Name="LmKey" Grid.Row="3" Grid.Column="1" Margin="0,4" PasswordChar="•" />
             </Grid>
             <TextBlock x:Name="LmStatus" Classes="hint" />
+            <Border x:Name="BuiltInPanel" IsVisible="False" BorderBrush="#33808080" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{l:Tr settings.builtin.title}" FontWeight="SemiBold" />
+                <TextBlock Classes="hint" Text="{l:Tr settings.builtin.hint}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <ComboBox x:Name="BuiltInModel" Width="360" />
+                  <Button x:Name="BuiltInDownload" Content="{l:Tr settings.speech.download}" />
+                </StackPanel>
+                <ProgressBar x:Name="BuiltInProgress" Minimum="0" Maximum="1" IsVisible="False" />
+                <TextBlock x:Name="BuiltInStatus" Classes="hint" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
               <TextBlock Text="{l:Tr settings.modes.fallback_model}" VerticalAlignment="Center" Width="160" />
               <TextBox Width="260" Text="{Binding LanguageModel.FallbackModel}" Watermark="{l:Tr settings.modes.fallback_model_hint}" />

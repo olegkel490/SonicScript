@@ -92,6 +92,10 @@ Antwortentwürfe.
 - **Passend zur App:** SonicScript+ schreibt in Outlook/Gmail als E-Mail, in Teams/Slack/WhatsApp als Chat-Nachricht,
   in Code-Editoren ohne Listen.
 - **Textbausteine:** „Baustein Bankverbindung“ fügt den hinterlegten Text ein (Platzhalter `{datum}`, `{uhrzeit}`).
+- **Parakeet v3 (lokal):** Neben Whisper wählbar – sehr schnell auf der CPU, 25 europäische Sprachen, komplett offline.
+- **Eingebaute Offline-KI:** Anbieter „Eingebaut (offline, ohne Ollama)“: SonicScript lädt einmalig den llama.cpp-Server
+  und ein Modell (Qwen 2.5 3B, Gemma 3 4B oder Qwen 2.5 1.5B) und glättet direkt auf dem PC – ohne Internet,
+  API-Schlüssel und Kosten.
 - **Meeting-Mitschrift:** Tray → „Meeting aufnehmen …“: Mikrofon und PC-Ton (Teams, Zoom …) getrennt aufnehmen,
   Live-Mitschrift mit Sprechern (Mikrofon = du, PC-Ton = Teilnehmer, Namen änderbar), danach Zusammenfassung mit
   Entscheidungen und Aufgaben (wird im Notizordner unter „Meetings“ abgelegt), Export als Markdown oder PDF.

@@ -71,7 +71,8 @@ public class TranscriptionMiscTests
     [Fact]
     public void CatalogAndMagic()
     {
-        Assert.All(WhisperModelCatalog.All, m => Assert.StartsWith("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-", m.Url));
+        Assert.All(WhisperModelCatalog.All.Where(m => m.Engine == ModelEngine.Whisper), m => Assert.StartsWith("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-", m.Url));
+        Assert.All(WhisperModelCatalog.All.Where(m => m.Engine == ModelEngine.Parakeet), m => Assert.EndsWith(".tar.bz2", m.Url));
         Assert.True(WhisperModelCatalog.HasGgmlMagic([0x6c, 0x6d, 0x67, 0x67, 0]));
         Assert.False(WhisperModelCatalog.HasGgmlMagic("<!DOCTYPE"u8));
     }

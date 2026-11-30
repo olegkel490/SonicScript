@@ -9,6 +9,8 @@
     <PackageVersion Include="Interop.UIAutomationClient" Version="10.19041.0" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.15" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
+    <PackageVersion Include="SharpZipLib" Version="1.4.2" />
     <PackageVersion Include="Whisper.net" Version="$(WhisperNetVersion)" />
     <PackageVersion Include="Whisper.net.Runtime" Version="$(WhisperNetVersion)" />
     <PackageVersion Include="Whisper.net.Runtime.Vulkan" Version="$(WhisperNetVersion)" />
