@@ -118,12 +118,19 @@ public sealed class HotkeyMatcher
     /// </summary>
     /// <param name="isDown">Tatsächlicher Zustand einer Taste (GetAsyncKeyState).</param>
     /// <param name="except">Taste, die nicht abgeglichen werden soll.</param>
+    /// <param name="minAge">
+    /// Nur Tasten abgleichen, deren Drücken mindestens so lange her ist. GetAsyncKeyState ist nicht immer verlässlich
+    /// (z. B. wenn ein anderes Programm Tasten umbelegt oder verschluckt) – frisch gedrückte Tasten bleiben deshalb.
+    /// </param>
     /// <returns>Stopp-Ereignis, falls eine Halten-Aufnahme dadurch eigentlich schon beendet ist.</returns>
-    public HotkeyEvent? ForgetReleasedKeys(Func<int, bool> isDown, int except = -1)
+    public HotkeyEvent? ForgetReleasedKeys(Func<int, bool> isDown, int except = -1, TimeSpan minAge = default)
     {
         List<int>? stale = null;
+        LastForgotten = [];
+        var now = _time.GetTimestamp();
         foreach (var k in _held)
         {
+            if (minAge > TimeSpan.Zero && _lastDown.TryGetValue(k, out var t) && _time.GetElapsedTime(t, now) < minAge) continue;
             // Verschluckte Tasten (z. B. das "," von Strg+Alt+,) aktualisieren den Windows-Tastenzustand nicht –
             // für sie ist GetAsyncKeyState immer "nicht gedrückt". Sie werden über die Auto-Repeat-Pause erkannt.
             if (k == except || _swallowedDowns.Contains(k)) continue;

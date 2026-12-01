@@ -36,14 +36,16 @@ public sealed class KeyboardHook : IDisposable
 
     public static bool IsPhysicallyDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
-    /// <summary>Auch ohne Tastendruck abgleichen (z. B. per Timer); liefert ggf. ein Stopp-Ereignis.</summary>
+    /// <summary>Auch ohne Tastendruck abgleichen (z. B. per Timer). Nicht während einer Aufnahme.</summary>
     public void Resync()
     {
-        if (Matcher is not { } m) return;
-        var stop = m.ForgetReleasedKeys(IsPhysicallyDown);
+        if (Matcher is not { } m || m.IsSessionActive) return;
+        m.ForgetReleasedKeys(IsPhysicallyDown, minAge: ResyncMinAge);
         if (m.LastForgotten.Count > 0) KeysResynced?.Invoke(m.LastForgotten);
-        if (stop is { } s) HotkeyTriggered?.Invoke(s);
     }
+
+    /// <summary>Erst so lange nach dem Drücken darf eine Taste per Tastenzustand vergessen werden.</summary>
+    public static readonly TimeSpan ResyncMinAge = TimeSpan.FromSeconds(2);
 
     public void Install()
     {
@@ -89,14 +91,13 @@ public sealed class KeyboardHook : IDisposable
                     var up = msg is WM_KEYUP or WM_SYSKEYUP;
                     if (down || up)
                     {
-                        if (down)
+                        if (down && !matcher.IsSessionActive)
                         {
-                            // Hängengebliebene Tasten (Loslassen nie angekommen) abgleichen. Im Low-Level-Hook ist der
-                            // Zustand der gerade gemeldeten Taste noch der alte: bei Auto-Repeat "gedrückt", bei einem
-                            // neuen Druck nach verlorenem Loslassen "nicht gedrückt" – genau das soll vergessen werden.
-                            var stop = matcher.ForgetReleasedKeys(IsPhysicallyDown);
+                            // Hängengebliebene Tasten (Loslassen nie angekommen, z. B. nach dem Sperrbildschirm) abgleichen.
+                            // Nie während einer Aufnahme: GetAsyncKeyState meldet gehaltene Tasten manchmal fälschlich als
+                            // losgelassen (Tastatur-Software, AltGr) – das hat Aufnahmen sofort wieder beendet.
+                            matcher.ForgetReleasedKeys(IsPhysicallyDown, (int)info.vkCode, ResyncMinAge);
                             if (matcher.LastForgotten.Count > 0) KeysResynced?.Invoke(matcher.LastForgotten);
-                            if (stop is { } s) HotkeyTriggered?.Invoke(s);
                         }
                         var result = matcher.OnKey((int)info.vkCode, down);
                         if (result.InjectMenuMask)

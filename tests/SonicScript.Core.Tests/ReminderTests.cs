@@ -169,6 +169,29 @@ public class StaleKeyTests
     }
 
     [Fact]
+    public void RecentlyPressedKeysAreKeptDespiteWrongKeyState()
+    {
+        // 0.15.0: GetAsyncKeyState meldete gehaltenes Strg/AltGr als losgelassen → Aufnahme brach sofort ab.
+        var time = new FakeTime(DateTimeOffset.UnixEpoch);
+        var m = new HotkeyMatcher(new Settings.AppSettings().BuildHotkeyBindings(), time: time);
+        m.OnKey(LCtrl, true);
+        m.OnKey(LAlt, true);
+        time.Advance(TimeSpan.FromMilliseconds(300));
+        Assert.Null(m.ForgetReleasedKeys(_ => false, minAge: TimeSpan.FromSeconds(2)));
+        Assert.Empty(m.LastForgotten);
+        Assert.Equal(HotkeyEventKind.Start, m.OnKey(Comma, true).Event!.Value.Kind);
+        // Lange danach (ohne Loslassen) wird abgeglichen.
+        m.OnKey(Comma, false);
+        m.EndSession();
+        time.Advance(TimeSpan.FromSeconds(3));
+        m.ForgetReleasedKeys(_ => false, minAge: TimeSpan.FromSeconds(2));
+        Assert.Equal(KeyModifiers.None, m.CurrentModifiers);
+        // Nächster Abgleich ohne Befund meldet nichts mehr (keine Endlos-Logzeilen).
+        m.ForgetReleasedKeys(_ => false, minAge: TimeSpan.FromSeconds(2));
+        Assert.Empty(m.LastForgotten);
+    }
+
+    [Fact]
     public void KeysStillHeldAreKept()
     {
         var m = new HotkeyMatcher(new Settings.AppSettings().BuildHotkeyBindings());
