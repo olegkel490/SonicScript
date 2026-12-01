@@ -99,7 +99,11 @@ public sealed class HotkeyMatcher
     public bool IsSessionActive => ActiveBinding is not null;
 
     /// <summary>Von außen beenden (z. B. Klick auf den Aufnahme-Indikator oder Fehler).</summary>
-    public void EndSession() => ActiveBinding = null;
+    /// <remarks>Der Tastatur-Hook läuft auf einem eigenen Thread und sperrt den Matcher während jeder Taste.</remarks>
+    public void EndSession()
+    {
+        lock (this) ActiveBinding = null;
+    }
 
     public KeyModifiers CurrentModifiers
     {
