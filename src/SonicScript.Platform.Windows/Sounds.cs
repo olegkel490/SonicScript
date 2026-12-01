@@ -22,7 +22,13 @@ public static class Sounds
         [Cue.Error] = Tones((330, 120), (0, 60), (330, 120)),
     };
 
-    public static void Play(Cue cue)
+    /// <summary>
+    /// Im Hintergrund: Das Öffnen des Ausgabegeräts kann bei Bluetooth-Headsets (Wechsel ins Headset-Profil, sobald das
+    /// Mikrofon startet) lange blockieren – das darf die Oberfläche und den Tastatur-Hook nie aufhalten.
+    /// </summary>
+    public static void Play(Cue cue) => Task.Run(() => PlayNow(cue));
+
+    private static void PlayNow(Cue cue)
     {
         try
         {
