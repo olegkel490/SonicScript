@@ -1,3 +1,4 @@
+using SonicScript.App.Infrastructure;
 using System.Diagnostics;
 using System.Net;
 using Avalonia;
@@ -151,7 +152,7 @@ public sealed partial class AppController : IDisposable
         _recorder.Level += level => Dispatcher.UIThread.Post(() => _indicator.SetLevel(level));
         _recorder.Samples += samples => Volatile.Read(ref _liveSink)?.Append(samples);
         _hook.HotkeyTriggered += ev => Dispatcher.UIThread.Post(() => OnHotkey(ev));
-        _hook.KeysResynced += keys => Log.Info("Released stale keys (key-up never arrived): " + string.Join(", ", keys.Select(k => "0x" + k.ToString("X2"))));
+        _hook.KeysResynced += keys => Task.Run(() => Log.Info("Released stale keys (key-up never arrived): " + string.Join(", ", keys.Select(k => "0x" + k.ToString("X2")))));
         Controls.HotkeyCapture.ActiveChanged += active => _hook.Suspended = active;
         _hook.Matcher = new HotkeyMatcher(Settings.BuildHotkeyBindings());
         try
@@ -166,6 +167,7 @@ public sealed partial class AppController : IDisposable
         }
 
         StartHookWatchdog();
+        Infrastructure.UiHangDetector.Start();
         StartReminderTimer();
         CreateTray();
         Log.Info("Tray created");
@@ -424,6 +426,7 @@ public sealed partial class AppController : IDisposable
             return;
         }
 
+        UiHangDetector.Step("start: foreground window");
         var target = targetOverride ?? ForegroundWindow.Capture();
         var session = new Session
         {
@@ -446,6 +449,7 @@ public sealed partial class AppController : IDisposable
             _micMissingShown = true;
             Toast.Show(Strings.Format("toast.mic_missing", settings.Transcription.MicrophoneName));
         }
+        UiHangDetector.Step("start: open microphone");
         try
         {
             _recorder.Start(session.AudioPath, device);
@@ -471,6 +475,7 @@ public sealed partial class AppController : IDisposable
             return;
         }
 
+        UiHangDetector.Step("start: live transcription");
         session.Live = CreateLive(transcriber, settings);
         Volatile.Write(ref _liveSink, session.Live);
         _recording = session;
@@ -521,7 +526,9 @@ public sealed partial class AppController : IDisposable
         var s = session.Settings;
         if (s.PlaySounds) Sounds.Play(Cue.Start);
         if (s.DuckOtherAudio) _ducker.Duck(s.DuckLevelPercent);
+        UiHangDetector.Step("recording: show indicator");
         if (s.ShowRecordingIndicator) _indicator.ShowRecording(session.Mode, session.IsNote);
+        UiHangDetector.Step("recording");
         Log.Info($"Recording: {(session.IsNote ? "note" : session.IsEdit ? "edit" : session.Mode.Id)}, engine {s.Transcription.Engine}");
     }
 
@@ -568,6 +575,7 @@ public sealed partial class AppController : IDisposable
         EndRecordingFeedback(s, Cue.Stop);
         StopLiveSink(s);
 
+        UiHangDetector.Step("stop: microphone");
         string? path;
         try
         {
@@ -606,7 +614,9 @@ public sealed partial class AppController : IDisposable
         {
             var transcriber = EnsureTranscriber() ?? throw new InvalidOperationException("no_transcriber");
             var pipeline = CreatePipeline(transcriber, s.Settings, s.Target.App);
+            UiHangDetector.Step("stop: focus context");
             var context = await s.Context;
+            UiHangDetector.Step("stop: transcription");
             var (live, transcript) = await FinishLiveAsync(s);
             if (s.IsEdit)
             {
@@ -624,6 +634,7 @@ public sealed partial class AppController : IDisposable
                 var result = live
                     ? await Task.Run(() => pipeline.RunTranscriptAsync(transcript, s.Mode, s.Settings, s.Cts.Token, allowKeywords, replyTo))
                     : await Task.Run(() => pipeline.RunAsync(path, s.Mode, s.Settings, s.Cts.Token, allowKeywords, replyTo));
+                UiHangDetector.Step("stop: insert text");
                 await DeliverAsync(s, result, context, replyInClipboard, replyTo is not null);
             }
         }
@@ -1056,6 +1067,7 @@ public sealed partial class AppController : IDisposable
 
     private void ResetUi()
     {
+        UiHangDetector.Step("idle");
         _indicator.HideIndicator();
         SetTrayState("idle");
     }
