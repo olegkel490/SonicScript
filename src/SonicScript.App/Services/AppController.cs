@@ -167,6 +167,7 @@ public sealed partial class AppController : IDisposable
         }
 
         StartHookWatchdog();
+        NormalizeMicrophoneName();
         Infrastructure.UiHangDetector.Start();
         StartReminderTimer();
         CreateTray();
