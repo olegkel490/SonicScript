@@ -12,7 +12,7 @@ namespace SonicScript.Platform.Windows;
 public sealed class MeetingAudioCapture : IDisposable
 {
     public const int Rate = 16000;
-    private WaveInEvent? _mic;
+    private IWaveIn? _mic;
     private WasapiLoopbackCapture? _loop;
     private readonly Stopwatch _clock = new();
     private long _loopSamples;
@@ -28,18 +28,9 @@ public sealed class MeetingAudioCapture : IDisposable
         _clock.Restart();
         if (microphone)
         {
-            _mic = new WaveInEvent
-            {
-                DeviceNumber = micDevice >= 0 && micDevice < WaveInEvent.DeviceCount ? micDevice : -1,
-                WaveFormat = new WaveFormat(Rate, 16, 1),
-                BufferMilliseconds = 100,
-            };
-            _mic.DataAvailable += (_, e) =>
-            {
-                var s = new short[e.BytesRecorded / 2];
-                Buffer.BlockCopy(e.Buffer, 0, s, 0, s.Length * 2);
-                Emit(0, s);
-            };
+            _mic = OpenMicrophone(micDevice);
+            var convert = new PcmTo16kMono(_mic.WaveFormat);
+            _mic.DataAvailable += (_, e) => Emit(0, convert.Convert(e.Buffer, e.BytesRecorded));
             _mic.RecordingStopped += (_, e) => { if (e.Exception is not null) Failed?.Invoke(e.Exception); };
             _mic.StartRecording();
         }
@@ -50,6 +41,22 @@ public sealed class MeetingAudioCapture : IDisposable
             _loop.DataAvailable += (_, e) => OnLoopback(e.Buffer, e.BytesRecorded, fmt);
             _loop.RecordingStopped += (_, e) => { if (e.Exception is not null) Failed?.Invoke(e.Exception); };
             _loop.StartRecording();
+        }
+    }
+
+    /// <summary>WASAPI (gewähltes Gerät, sonst Standard); WinMM nur als letzter Ausweg (hängt bei manchen Headsets).</summary>
+    private static IWaveIn OpenMicrophone(int index)
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            var all = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active);
+            var device = index >= 0 && index < all.Count ? all[index] : enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Console);
+            return new WasapiCapture(device, false, 100);
+        }
+        catch (Exception)
+        {
+            return new WaveInEvent { DeviceNumber = -1, WaveFormat = new WaveFormat(Rate, 16, 1), BufferMilliseconds = 100 };
         }
     }
 

@@ -14,6 +14,25 @@ public sealed partial class AppController
         catch (Exception ex) { Log.Error("Microphones", ex); return []; }
     }
 
+    /// <summary>
+    /// Bis 0.15.2 wurde der WinMM-Gerätename gespeichert (nach 31 Zeichen abgeschnitten). Auf den vollen
+    /// WASAPI-Namen umstellen, damit Menü und Einstellungen das Gerät wieder als gewählt anzeigen.
+    /// </summary>
+    private void NormalizeMicrophoneName()
+    {
+        var t = Settings.Transcription;
+        if (string.IsNullOrWhiteSpace(t.MicrophoneName)) return;
+        var mics = SafeMicrophones();
+        if (mics.Any(m => string.Equals(m.Name, t.MicrophoneName, StringComparison.OrdinalIgnoreCase))) return;
+        if (mics.FirstOrDefault(m => AudioRecorder.SameDevice(m.Name, t.MicrophoneName)) is { } match)
+        {
+            Log.Info($"Microphone name updated: {t.MicrophoneName} → {match.Name}");
+            t.MicrophoneName = match.Name;
+            t.MicrophoneDevice = match.Index;
+            SaveQuietly();
+        }
+    }
+
     /// <summary>Aktuell gewähltes Gerät; "" = Windows-Standard.</summary>
     private string CurrentMicrophoneName()
     {
@@ -91,7 +110,7 @@ public sealed partial class AppController
         var names = new List<(string Name, int Index)> { ("", -1) };
         names.AddRange(SafeMicrophones().Select(m => (m.Name, m.Index)));
         var current = CurrentMicrophoneName();
-        var i = names.FindIndex(n => string.Equals(n.Name, current, StringComparison.OrdinalIgnoreCase));
+        var i = names.FindIndex(n => n.Name.Length == 0 ? current.Length == 0 : AudioRecorder.SameDevice(n.Name, current));
         var next = names[(Math.Max(i, 0) + 1) % names.Count];
         SelectMicrophone(next.Name, next.Index);
     }

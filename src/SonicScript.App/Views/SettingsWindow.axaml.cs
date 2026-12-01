@@ -130,7 +130,7 @@ public sealed partial class SettingsWindow : Window
         catch (Exception ex) { Log.Error("Microphones", ex); }
         var name = _s.Transcription.MicrophoneName;
         var current = !string.IsNullOrWhiteSpace(name)
-            ? mics.FirstOrDefault(m => m.Index >= 0 && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase))
+            ? mics.FirstOrDefault(m => m.Index >= 0 && AudioRecorder.SameDevice(m.Name, name))
             : mics.FirstOrDefault(m => m.Index == _s.Transcription.MicrophoneDevice);
         FillCombo(Get<ComboBox>("Microphone"), mics, m => m.Name, current == default ? mics[0] : current, m =>
         {
