@@ -210,6 +210,7 @@ public sealed partial class AppController : IDisposable
         _hookWatchdog.Tick += (_, _) =>
         {
             RefreshMicrophonesIfChanged();
+            UnloadIdleModel();
             _hook.Resync();
             var now = DateTime.UtcNow;
             var slept = now - last > TimeSpan.FromSeconds(90); // Takt lange ausgefallen → Rechner hat geschlafen
@@ -428,6 +429,7 @@ public sealed partial class AppController : IDisposable
         }
 
         UiHangDetector.Step("start: foreground window");
+        WarmUpModel(transcriber);
         var target = targetOverride ?? ForegroundWindow.Capture();
         var session = new Session
         {
@@ -1069,6 +1071,8 @@ public sealed partial class AppController : IDisposable
     private void ResetUi()
     {
         UiHangDetector.Step("idle");
+        _lastModelUse = DateTime.UtcNow;
+        ReleaseMemorySoon();
         _indicator.HideIndicator();
         SetTrayState("idle");
     }
@@ -1119,6 +1123,66 @@ public sealed partial class AppController : IDisposable
             Log.Error("Transcriber", ex);
             return null;
         }
+    }
+
+    private DateTime _lastModelUse = DateTime.UtcNow;
+    private int _gcPending;
+
+    /// <summary>
+    /// Lokales Modell nach der eingestellten Leerlaufzeit freigeben – es belegt je nach Modell 0,5–2 GB.
+    /// </summary>
+    private void UnloadIdleModel()
+    {
+        var minutes = Settings.Transcription.UnloadModelAfterMinutes;
+        if (minutes <= 0 || _recording is not null || _processing is not null) return;
+        if (DateTime.UtcNow - _lastModelUse < TimeSpan.FromMinutes(minutes)) return;
+        var models = new[] { _transcriber as ILocalTranscriber, _localFallback }.Where(t => t is { IsLoaded: true }).ToList();
+        if (models.Count == 0) return;
+        _ = Task.Run(() =>
+        {
+            var freed = models.Count(t => t!.Unload());
+            if (freed == 0) return;
+            CompactMemory();
+            MemoryTrim.TrimWorkingSet();
+            Log.Info($"Local model unloaded after {minutes} min idle, working set now {Environment.WorkingSet / (1024 * 1024)} MB");
+        });
+    }
+
+    /// <summary>Beim Drücken der Diktat-Taste: freigegebenes Modell schon laden, während gesprochen wird.</summary>
+    private void WarmUpModel(ITranscriber transcriber)
+    {
+        _lastModelUse = DateTime.UtcNow;
+        if (transcriber is ILocalTranscriber { IsLoaded: false } local)
+        {
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    local.Preload();
+                    Log.Info($"Local model reloaded in {sw.Elapsed.TotalSeconds:0.0} s");
+                }
+                catch (Exception ex) { Log.Error("Preload", ex); }
+            });
+        }
+    }
+
+    /// <summary>Nach einem Diktat große Puffer (Audio, Antworten) zurückgeben – einmal, gebündelt.</summary>
+    private void ReleaseMemorySoon()
+    {
+        if (Interlocked.Exchange(ref _gcPending, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5));
+            Volatile.Write(ref _gcPending, 0);
+            CompactMemory();
+        });
+    }
+
+    private static void CompactMemory()
+    {
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
     }
 
     private void PreloadTranscriber()

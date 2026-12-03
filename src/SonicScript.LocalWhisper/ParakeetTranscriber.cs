@@ -16,7 +16,27 @@ public sealed class ParakeetTranscriber : ILocalTranscriber
 
     public ParakeetTranscriber(string modelDir) => _modelDir = modelDir;
 
-    public void Preload() => Ensure();
+    public void Preload()
+    {
+        if (_recognizer is not null) return;
+        _gate.Wait();
+        try { Ensure(); }
+        finally { _gate.Release(); }
+    }
+
+    public bool IsLoaded => _recognizer is not null;
+
+    public bool Unload()
+    {
+        if (!_gate.Wait(0)) return false;
+        try
+        {
+            _recognizer?.Dispose();
+            _recognizer = null;
+            return true;
+        }
+        finally { _gate.Release(); }
+    }
 
     private OfflineRecognizer Ensure()
     {
