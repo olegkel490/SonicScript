@@ -8,6 +8,11 @@ namespace SonicScript.LocalWhisper;
 public interface ILocalTranscriber : ITranscriber, IDisposable
 {
     void Preload();
+
+    /// <summary>Modell aus dem Speicher entfernen (wird beim nächsten Gebrauch neu geladen). false = gerade in Benutzung.</summary>
+    bool Unload();
+
+    bool IsLoaded { get; }
 }
 
 public static class LocalTranscribers

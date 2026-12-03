@@ -351,6 +351,12 @@ public sealed class TranscriptionSettings
     /// <summary>Fällt die Cloud-Erkennung aus, lokal erkennen (wenn ein lokales Modell installiert ist).</summary>
     public bool FallbackToLocal { get; set; } = true;
 
+    /// <summary>
+    /// Lokales Modell nach so vielen Minuten ohne Diktat aus dem Arbeitsspeicher entfernen (spart mehrere hundert MB).
+    /// Beim nächsten Diktat wird es im Hintergrund nachgeladen, während man spricht. 0 = immer geladen lassen.
+    /// </summary>
+    public int UnloadModelAfterMinutes { get; set; } = 10;
+
     public EndpointSettings Cloud { get; set; } = new()
     {
         Preset = ProviderPreset.OpenRouter,

@@ -55,6 +55,20 @@ public sealed class LocalWhisperTranscriber : ILocalTranscriber
         finally { _gate.Release(); }
     }
 
+    public bool IsLoaded => _factory is not null;
+
+    public bool Unload()
+    {
+        if (!_gate.Wait(0)) return false;
+        try
+        {
+            _factory?.Dispose();
+            _factory = null;
+            return true;
+        }
+        finally { _gate.Release(); }
+    }
+
     private WhisperFactory EnsureFactory()
     {
         if (_factory is not null) return _factory;

@@ -205,6 +205,11 @@
             <TextBlock x:Name="BenchmarkResult" Classes="hint" />
             <CheckBox IsChecked="{Binding Transcription.UseGpu}" Content="{l:Tr settings.speech.gpu}" />
             <TextBlock Classes="hint" Text="{l:Tr common.restart_needed}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+              <TextBlock Text="{l:Tr settings.speech.unload}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
+              <NumericUpDown Width="120" Minimum="0" Maximum="1440" Increment="5" FormatString="0" Value="{Binding Transcription.UnloadModelAfterMinutes}" />
+            </StackPanel>
+            <TextBlock Classes="hint" Text="{l:Tr settings.speech.unload_hint}" TextWrapping="Wrap" />
             <CheckBox IsChecked="{Binding Transcription.FallbackToLocal}" Content="{l:Tr settings.speech.fallback_local}" Margin="0,12,0,0" />
             <TextBlock Classes="hint" Text="{l:Tr settings.speech.fallback_local_hint}" TextWrapping="Wrap" />
             <CheckBox IsChecked="{Binding TrimSilence}" Content="{l:Tr settings.speech.trim}" Margin="0,12,0,0" />
