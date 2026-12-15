@@ -64,6 +64,9 @@ Bei Bedarf geladen (nicht mitgeliefert):
 
 - **Parakeet TDT 0.6B v3** (NVIDIA, CC-BY-4.0), sherpa-onnx-Konvertierung von k2-fsa:
   https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+- **pyannote segmentation-3.0** (MIT, Sprecher-Erkennung im Meeting), sherpa-onnx-Konvertierung:
+  https://huggingface.co/pyannote/segmentation-3.0
+- **3D-Speaker ERes2Net base** (Apache-2.0, Sprecher-Erkennung im Meeting): https://github.com/modelscope/3D-Speaker
 - **llama.cpp** (`llama-server`, MIT) aus den offiziellen Releases: https://github.com/ggml-org/llama.cpp
 - **Qwen 2.5 Instruct GGUF** (Apache-2.0): https://huggingface.co/Qwen
 - **Gemma 3 GGUF** (Gemma Terms of Use): https://ai.google.dev/gemma/terms

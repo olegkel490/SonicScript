@@ -18,8 +18,9 @@ public sealed class MeetingWindow : Window
 {
     private readonly CheckBox _mic = new() { IsChecked = true };
     private readonly CheckBox _system = new() { IsChecked = true };
-    private readonly TextBox _name0 = new() { Width = 150 };
-    private readonly TextBox _name1 = new() { Width = 150 };
+    private readonly CheckBox _split = new() { IsChecked = true };
+    private readonly List<TextBox> _names = [];
+    private readonly StackPanel _namePanel = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly TextBox _title = new() { MinWidth = 260 };
     private readonly Button _start = new();
     private readonly TextBlock _time = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 16, FontWeight = FontWeight.SemiBold };
@@ -37,7 +38,8 @@ public sealed class MeetingWindow : Window
 
     /// <summary>Vom Controller: Aufnahme starten (Mikrofon, PC-Ton).</summary>
     public Func<bool, bool, Task<bool>>? StartRequested { get; set; }
-    public Func<Task<IReadOnlyList<MeetingSegment>>>? StopRequested { get; set; }
+    /// <summary>Vom Controller: Aufnahme beenden; true = Teilnehmer per Sprecher-Erkennung unterscheiden.</summary>
+    public Func<bool, Task<IReadOnlyList<MeetingSegment>>>? StopRequested { get; set; }
     public Func<string, Task<string?>>? SummarizeRequested { get; set; }
     public Func<string, string, Task<string?>>? SaveAsNoteRequested { get; set; }
 
@@ -50,15 +52,14 @@ public sealed class MeetingWindow : Window
         Height = 640;
         MinWidth = 480;
         MinHeight = 420;
-        _name0.Text = myName;
-        _name1.Text = Strings.Get("meeting.others");
+        AddName(myName);
+        AddName(Strings.Get("meeting.others"));
+        _split.Content = Strings.Get("meeting.split_speakers");
         _title.Text = $"{Strings.Get("meeting.default_title")} {DateTime.Now:dd.MM.yyyy HH:mm}";
         _mic.Content = Strings.Get("meeting.source_mic");
         _system.Content = Strings.Get("meeting.source_system");
         _start.Content = "● " + Strings.Get("meeting.start");
         _start.Click += async (_, _) => await ToggleAsync();
-        _name0.TextChanged += (_, _) => Render();
-        _name1.TextChanged += (_, _) => Render();
 
         var summarize = new Button { Content = Strings.Get("meeting.summarize") };
         summarize.Click += async (_, _) => await SummarizeAsync(summarize);
@@ -90,13 +91,14 @@ public sealed class MeetingWindow : Window
             {
                 Row(Strings.Get("meeting.name_title"), _title),
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { _mic, _lvl0, _system, _lvl1 } },
+                _split,
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 8,
                     Children =
                     {
                         new TextBlock { Text = Strings.Get("meeting.speakers"), VerticalAlignment = VerticalAlignment.Center },
-                        _name0, _name1,
+                        new ScrollViewer { Content = _namePanel, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, MaxWidth = 520 },
                     },
                 },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _start, _time } },
@@ -118,7 +120,33 @@ public sealed class MeetingWindow : Window
         return c;
     }
 
-    public string[] SpeakerNames => [_name0.Text ?? "", _name1.Text ?? ""];
+    public string[] SpeakerNames => _names.Select(n => n.Text ?? "").ToArray();
+
+    /// <summary>Aufnahme sofort starten (z. B. nach erkanntem Teams-/Zoom-Meeting).</summary>
+    public void StartNow()
+    {
+        if (!_recording && _start.IsEnabled) _ = ToggleAsync();
+    }
+
+    /// <summary>Statuszeile setzen (z. B. Fortschritt der Sprecher-Erkennung).</summary>
+    public void ShowStatus(string text) => _status.Text = text;
+
+    private void AddName(string text)
+    {
+        var box = new TextBox { Width = 130, Text = text };
+        box.TextChanged += (_, _) => Render();
+        _names.Add(box);
+        _namePanel.Children.Add(box);
+    }
+
+    /// <summary>Für jeden erkannten Teilnehmer ein umbenennbares Namensfeld; bei mehreren heißt Quelle 1 "Teilnehmer 1".</summary>
+    private void UpdateNameBoxes()
+    {
+        var max = _segments.Count == 0 ? 1 : _segments.Max(s => s.Source);
+        if (max >= 2 && _names[1].Text == Strings.Get("meeting.others"))
+            _names[1].Text = Strings.Format("meeting.participant", 1);
+        while (_names.Count <= max) AddName(Strings.Format("meeting.participant", _names.Count));
+    }
 
     private async Task ToggleAsync()
     {
@@ -135,7 +163,7 @@ public sealed class MeetingWindow : Window
                 _transcript.Children.Clear();
                 _summary.IsVisible = false;
                 _after.IsVisible = false;
-                _mic.IsEnabled = _system.IsEnabled = false;
+                _mic.IsEnabled = _system.IsEnabled = _split.IsEnabled = false;
                 _start.Content = "■ " + Strings.Get("meeting.stop");
                 _status.Text = Strings.Get("meeting.recording");
                 _timer.Start();
@@ -145,10 +173,11 @@ public sealed class MeetingWindow : Window
                 _timer.Stop();
                 _duration = DateTime.Now - _started;
                 _status.Text = Strings.Get("meeting.finishing");
-                _segments = StopRequested is null ? [] : await StopRequested();
+                _segments = StopRequested is null ? [] : await StopRequested(_split.IsChecked == true && _system.IsChecked == true);
                 _recording = false;
                 _start.Content = "● " + Strings.Get("meeting.start");
-                _mic.IsEnabled = _system.IsEnabled = true;
+                _mic.IsEnabled = _system.IsEnabled = _split.IsEnabled = true;
+                UpdateNameBoxes();
                 Render();
                 _after.IsVisible = _segments.Count > 0;
                 _status.Text = _segments.Count > 0 ? Strings.Get("meeting.done") : Strings.Get("meeting.empty");

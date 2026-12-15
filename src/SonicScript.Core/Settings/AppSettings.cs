@@ -7,7 +7,7 @@ namespace SonicScript.Core.Settings;
 
 public sealed class AppSettings
 {
-    public const int CurrentSchema = 8;
+    public const int CurrentSchema = 9;
 
     /// <summary>Fehlt in alten Dateien → 1 (Migration in <see cref="Normalize"/>).</summary>
     public int SchemaVersion { get; set; } = 1;
@@ -52,10 +52,19 @@ public sealed class AppSettings
     public KeyCombo ContinueHotkey { get; set; } = DefaultContinueHotkey;
     public TriggerMode ContinueTrigger { get; set; } = TriggerMode.Hold;
     /// <summary>Strg+Alt+# – liegt auf deutschen Tastaturen direkt neben den anderen SonicScript-Tasten.</summary>
+    /// <summary>Übersetzen: diktieren, Ergebnis in <see cref="TranslateLanguage"/> einfügen.</summary>
+    public KeyCombo TranslateHotkey { get; set; } = DefaultTranslateHotkey;
+    public TriggerMode TranslateTrigger { get; set; } = TriggerMode.Hold;
+    /// <summary>Zielsprache der Übersetzungs-Taste (ISO-Code, z. B. "en").</summary>
+    public string TranslateLanguage { get; set; } = "en";
+    public static readonly KeyCombo DefaultTranslateHotkey = new(KeyModifiers.Ctrl | KeyModifiers.Alt, 'T');
+
     public static readonly KeyCombo DefaultContinueHotkey = new(KeyModifiers.Ctrl | KeyModifiers.Alt, VirtualKeys.Oem2);
 
     /// <summary>Während der Aufnahme den bisher erkannten Text anzeigen (nur lokale Erkennung).</summary>
     public bool LivePreview { get; set; } = true;
+    /// <summary>Teams, Zoom &amp; Co. am Mikrofon erkennen und eine Meeting-Mitschrift anbieten.</summary>
+    public bool AutoDetectMeetings { get; set; } = true;
 
     /// <summary>Hinweis "aus OneDrive umziehen" nicht mehr zeigen.</summary>
     public bool MoveOfferDismissed { get; set; }
@@ -149,6 +158,11 @@ public sealed class AppSettings
         {
             var others = BuildHotkeyBindings().Where(b => b.Id != "quickedit").Select(b => b.Combo);
             if (others.Contains(QuickEditHotkey)) QuickEditHotkey = KeyCombo.None;
+        }
+        if (SchemaVersion < 9)
+        {
+            var others = BuildHotkeyBindings().Where(b => b.Id != "translate").Select(b => b.Combo);
+            if (others.Contains(TranslateHotkey)) TranslateHotkey = KeyCombo.None;
         }
         SchemaVersion = CurrentSchema;
     }
@@ -248,6 +262,7 @@ public sealed class AppSettings
         yield return new HotkeyBinding("continue", ContinueHotkey, ContinueTrigger, HotkeyAction.Continue);
         yield return new HotkeyBinding("mic", MicrophoneHotkey, TriggerMode.Toggle, HotkeyAction.NextMicrophone);
         yield return new HotkeyBinding("quickedit", QuickEditHotkey, TriggerMode.Toggle, HotkeyAction.QuickEdit);
+        yield return new HotkeyBinding("translate", TranslateHotkey, TranslateTrigger, HotkeyAction.Translate);
     }
 
     public const string EditEntryId = "action:edit";

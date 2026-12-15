@@ -4,7 +4,10 @@ using SonicScript.Core.Transcription;
 
 namespace SonicScript.Core.Meetings;
 
-/// <summary>Ein erkannter Abschnitt. Source 0 = eigenes Mikrofon, 1 = PC-Ton (andere Teilnehmer).</summary>
+/// <summary>
+/// Ein erkannter Abschnitt. Source 0 = eigenes Mikrofon, 1 = PC-Ton (andere Teilnehmer); nach der Sprecher-Erkennung
+/// 1, 2, 3 … = einzelne Teilnehmer.
+/// </summary>
 public sealed record MeetingSegment(int Source, TimeSpan Start, TimeSpan End, string Text);
 
 /// <summary>
@@ -173,6 +176,41 @@ public sealed class MeetingTranscriber : IDisposable
                 await CommitAsync(source, start, tail.AsSpan(0, cut).ToArray(), ct).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Nach der Aufnahme: eine Spur (z. B. PC-Ton) nach Sprechern aufteilen und je Sprecherabschnitt neu erkennen.
+    /// Die Abschnitte bekommen Source = source + Sprechernummer (1, 2, 3 … für den PC-Ton). Liefert die Anzahl der
+    /// Sprecher; bei höchstens einem bleibt die Mitschrift unverändert.
+    /// </summary>
+    public async Task<int> SplitBySpeakerAsync(ISpeakerDiarizer diarizer, int source, IProgress<double>? progress, CancellationToken ct)
+    {
+        short[] all;
+        lock (_gate) all = _tracks[source].Samples.ToArray();
+        if (all.Length < _rate * 5) return 0;
+        var spans = await Task.Run(() => diarizer.Diarize(all, ct), ct).ConfigureAwait(false);
+        var turns = SpeakerTurns.Merge(spans, TimeSpan.FromSeconds(1.5), _max);
+        var speakers = SpeakerTurns.CountSpeakers(turns);
+        if (speakers <= 1) return speakers;
+
+        var replaced = new List<MeetingSegment>();
+        for (var i = 0; i < turns.Count; i++)
+        {
+            var t = turns[i];
+            var from = Math.Clamp((int)(t.Start.TotalSeconds * _rate), 0, all.Length);
+            var to = Math.Clamp((int)(t.End.TotalSeconds * _rate), from, all.Length);
+            if (to - from < _rate / 4) continue;
+            var text = await TranscribeWithRetryAsync(all[from..to], ct).ConfigureAwait(false);
+            if (text.Length > 0) replaced.Add(new MeetingSegment(source + t.Speaker, t.Start, t.End, text));
+            progress?.Report((i + 1) / (double)turns.Count);
+        }
+        if (replaced.Count == 0) return 0;
+        lock (_gate)
+        {
+            _segments.RemoveAll(s => s.Source == source);
+            _segments.AddRange(replaced);
+        }
+        return speakers;
     }
 
     private static void TryDelete(string path)

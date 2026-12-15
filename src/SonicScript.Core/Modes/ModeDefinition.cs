@@ -67,6 +67,32 @@ public static class BuiltInModes
     public const string MailEnglishId = "mail-en";
     public const string ReplyId = "reply";
 
+    /// <summary>Englische Sprachnamen für die Übersetzungs-Taste.</summary>
+    public static readonly IReadOnlyDictionary<string, string> LanguageNames = new Dictionary<string, string>
+    {
+        ["en"] = "English", ["de"] = "German", ["fr"] = "French", ["es"] = "Spanish", ["it"] = "Italian",
+        ["nl"] = "Dutch", ["pl"] = "Polish", ["pt"] = "Portuguese", ["tr"] = "Turkish", ["uk"] = "Ukrainian",
+        ["ru"] = "Russian", ["zh"] = "Chinese (Simplified)", ["ja"] = "Japanese",
+    };
+
+    /// <summary>Modus der Übersetzungs-Taste: Diktat in die Zielsprache übersetzen.</summary>
+    public static ModeDefinition TranslateTo(string? language)
+    {
+        var code = string.IsNullOrWhiteSpace(language) ? "en" : language.Trim().ToLowerInvariant();
+        var name = LanguageNames.TryGetValue(code, out var n) ? n : code;
+        return new ModeDefinition
+        {
+            Id = "translate:" + code,
+            Kind = ModeKind.Translate,
+            Name = "SonicScript → " + code.ToUpperInvariant(),
+            Symbol = code.ToUpperInvariant(),
+            Temperature = 0.2,
+            InCycle = false,
+            Instruction = code == "en" ? "" :
+                $"Translate the text into {name}: natural and idiomatic, matching the speaker's tone and formality. Drop filler words, slips and repetitions, apply self-corrections. Keep names, numbers, dates and technical terms correct. If the text is already {name}, just polish it. Output only the {name} text.",
+        };
+    }
+
     public static List<ModeDefinition> CreateDefaults() =>
     [
         new() { Id = VerbatimId, Kind = ModeKind.Verbatim, Name = "SonicScript", Symbol = "◉", Temperature = 0,

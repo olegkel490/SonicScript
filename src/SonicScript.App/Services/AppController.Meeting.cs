@@ -14,6 +14,35 @@ public sealed partial class AppController
     private MeetingAudioCapture? _meetingCapture;
     private MeetingTranscriber? _meetingTranscriber;
 
+    private string? _promptedMeeting;
+
+    /// <summary>
+    /// Alle 30 s: Nutzt eine Konferenz-App das Mikrofon, einmal pro Gespräch eine Mitschrift anbieten.
+    /// </summary>
+    private void CheckForMeeting()
+    {
+        if (!Settings.AutoDetectMeetings) return;
+        IReadOnlyList<string> apps;
+        try { apps = MeetingDetector.ActiveApps(); }
+        catch (Exception ex) { Log.Error("Meeting detection", ex); return; }
+        if (apps.Count == 0)
+        {
+            _promptedMeeting = null;
+            return;
+        }
+        if (_meetingCapture is not null || _promptedMeeting is not null) return;
+        var app = apps[0];
+        _promptedMeeting = app;
+        Log.Info($"Meeting detected: {app}");
+        Toast.Show(Strings.Format("meeting.detected", app), false,
+            Strings.Get("meeting.detected_start"), () => Dispatcher.UIThread.Post(() =>
+            {
+                OpenMeeting();
+                _meetingWindow?.StartNow();
+            }),
+            Strings.Get("meeting.detected_ignore"), () => { });
+    }
+
     public void OpenMeeting()
     {
         if (_meetingWindow is null)
@@ -78,7 +107,7 @@ public sealed partial class AppController
         }
     }
 
-    private async Task<IReadOnlyList<MeetingSegment>> StopMeetingAsync()
+    private async Task<IReadOnlyList<MeetingSegment>> StopMeetingAsync(bool splitSpeakers)
     {
         var cap = _meetingCapture;
         var mt = _meetingTranscriber;
@@ -94,12 +123,42 @@ public sealed partial class AppController
             await Task.Run(() => mt.FinishAsync(CancellationToken.None));
             Log.Info($"Meeting recording finished: {duration.TotalMinutes:0.0} min, {mt.Segments.Count} segments, {mt.Failures} failed chunks");
             if (mt.Failures > 0) Toast.Show(Strings.Format("meeting.failures", mt.Failures), isError: true);
+            if (splitSpeakers && mt.Segments.Any(seg => seg.Source == 1)) await SplitSpeakersAsync(mt);
             return mt.Segments;
         }
         finally
         {
             mt.Dispose();
             SetTrayState("idle");
+        }
+    }
+
+    /// <summary>PC-Ton nach Teilnehmern aufteilen. Bei Fehlern bleibt die ursprüngliche Mitschrift erhalten.</summary>
+    private async Task SplitSpeakersAsync(MeetingTranscriber mt)
+    {
+        void Status(string text) => Dispatcher.UIThread.Post(() => _meetingWindow?.ShowStatus(text));
+        try
+        {
+            var models = new DiarizationModels(Http, AppPaths.Models);
+            if (!models.IsInstalled)
+            {
+                Status(Strings.Get("meeting.diar_download"));
+                await models.EnsureAsync(CancellationToken.None);
+            }
+            Status(Strings.Format("meeting.diarizing", 0));
+            var diarizer = new SonicScript.LocalWhisper.SherpaSpeakerDiarizer(models.SegmentationPath, models.EmbeddingPath);
+            var progress = new Progress<double>(p => Status(Strings.Format("meeting.diarizing", (int)(p * 100))));
+            var speakers = await Task.Run(() => mt.SplitBySpeakerAsync(diarizer, 1, progress, CancellationToken.None));
+            Log.Info($"Speaker recognition: {speakers} participant(s) in PC audio");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Speaker recognition", ex);
+            Toast.Show(Strings.Format("meeting.diar_failed", Short(ex.Message)), isError: true);
+        }
+        finally
+        {
+            CompactMemory();
         }
     }
 
