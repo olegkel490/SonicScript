@@ -30,6 +30,8 @@ public enum HotkeyAction
     Continue,
     /// <summary>Letztes Diktat rückgängig: erst wortgetreue Fassung, dann ganz entfernen.</summary>
     Undo,
+    /// <summary>Diktieren und in die eingestellte Zielsprache übersetzt einfügen.</summary>
+    Translate,
 }
 
 public sealed record HotkeyBinding(string Id, KeyCombo Combo, TriggerMode Trigger, HotkeyAction Action, string? ModeId = null);

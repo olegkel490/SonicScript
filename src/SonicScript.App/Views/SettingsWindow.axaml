@@ -74,6 +74,7 @@
             <CheckBox IsChecked="{Binding CheckForUpdates}" Content="{l:Tr settings.updates}" />
             <CheckBox IsChecked="{Binding ShowRecordingIndicator}" Content="{l:Tr settings.indicator}" />
             <CheckBox IsChecked="{Binding PlaySounds}" Content="{l:Tr settings.sounds}" />
+            <CheckBox IsChecked="{Binding AutoDetectMeetings}" Content="{l:Tr settings.meeting_detect}" />
             <CheckBox IsChecked="{Binding DuckOtherAudio}" Content="{l:Tr settings.duck}" />
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0" IsVisible="{Binding DuckOtherAudio}">
               <TextBlock Text="{l:Tr settings.duck_level}" VerticalAlignment="Center" />
@@ -137,6 +138,14 @@
               <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding ContinueTrigger}" ItemTemplate="{StaticResource EnumText}" />
             </StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.continue_hint}" TextWrapping="Wrap" />
+
+            <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.translate}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:HotkeyBox Width="220" Combo="{Binding TranslateHotkey}" />
+              <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding TranslateTrigger}" ItemTemplate="{StaticResource EnumText}" />
+              <ComboBox Width="90" ItemsSource="{x:Static l:Choices.TranslateLanguages}" SelectedItem="{Binding TranslateLanguage}" />
+            </StackPanel>
+            <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.translate_hint}" TextWrapping="Wrap" />
 
             <CheckBox IsChecked="{Binding LivePreview}" Content="{l:Tr settings.live_preview}" Margin="0,8,0,0" />
             <TextBlock Classes="hint" Text="{l:Tr settings.live_preview_hint}" TextWrapping="Wrap" />

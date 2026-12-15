@@ -211,6 +211,7 @@ public sealed partial class AppController : IDisposable
         {
             RefreshMicrophonesIfChanged();
             UnloadIdleModel();
+            CheckForMeeting();
             _hook.Resync();
             var now = DateTime.UtcNow;
             var slept = now - last > TimeSpan.FromSeconds(90); // Takt lange ausgefallen → Rechner hat geschlafen
@@ -289,6 +290,7 @@ public sealed partial class AppController : IDisposable
     {
         if (binding.Action == HotkeyAction.Note || entry?.Kind == CycleKind.Note) return s.FindMode(s.Notes.ModeId) ?? s.DefaultMode;
         if (binding.Action == HotkeyAction.EditSelection || entry?.Kind == CycleKind.Edit) return DictationPipeline.EditMode;
+        if (binding.Action == HotkeyAction.Translate) return BuiltInModes.TranslateTo(s.TranslateLanguage);
         if (binding.ModeId is not null && s.FindMode(binding.ModeId) is { } m) return m;
         if (s.AppRulesSelectMode && AppRuleResolver.Match(s.AppRules, target.App) is { } rule && s.FindMode(rule.ModeId) is { } ruleMode)
             return ruleMode;

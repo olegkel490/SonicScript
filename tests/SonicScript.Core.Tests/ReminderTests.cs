@@ -91,6 +91,30 @@ public class ContinueAndTemplateTests
     }
 
     [Fact]
+    public void MigrationKeepsTranslateKeyOnlyIfFree()
+    {
+        var free = new AppSettings { SchemaVersion = 8 };
+        free.Normalize();
+        Assert.Equal(AppSettings.DefaultTranslateHotkey, free.TranslateHotkey);
+
+        var taken = new AppSettings { SchemaVersion = 8, EditHotkey = AppSettings.DefaultTranslateHotkey };
+        taken.Normalize();
+        Assert.Equal(KeyCombo.None, taken.TranslateHotkey);
+    }
+
+    [Fact]
+    public void TranslateModeTargetsChosenLanguage()
+    {
+        var fr = BuiltInModes.TranslateTo("fr");
+        Assert.Equal(ModeKind.Translate, fr.Kind);
+        Assert.Contains("French", fr.Instruction);
+        Assert.Contains("French", PromptBuilder.BuildSystemPrompt(fr, "de", []));
+        var en = BuiltInModes.TranslateTo(null);
+        Assert.Equal("", en.Instruction);
+        Assert.Contains("Englische", PromptBuilder.BuildSystemPrompt(en, "de", []));
+    }
+
+    [Fact]
     public void TemplatesCreateCustomModesInBothLanguages()
     {
         Assert.True(ModeTemplates.All.Count >= 8);
@@ -258,5 +282,78 @@ public class QuickEditSnippetAppTests
     private sealed class NoopTranscriber : ITranscriber
     {
         public Task<TranscriptionResult> TranscribeAsync(TranscriptionRequest request, CancellationToken ct) => throw new NotSupportedException();
+    }
+}
+
+public class SpeakerTurnTests
+{
+    private static Meetings.SpeakerSpan S(double a, double b, int spk) => new(TimeSpan.FromSeconds(a), TimeSpan.FromSeconds(b), spk);
+
+    [Fact]
+    public void MergesSameSpeakerAndRenumbers()
+    {
+        var spans = new[] { S(0, 3, 4), S(3.5, 6, 4), S(7, 9, 1), S(12, 14, 4), S(14.2, 15, 1) };
+        var t = Meetings.SpeakerTurns.Merge(spans, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(30));
+        Assert.Equal([0, 1, 0, 1], t.Select(x => x.Speaker));
+        Assert.Equal(TimeSpan.FromSeconds(6), t[0].End);
+        Assert.Equal(2, Meetings.SpeakerTurns.CountSpeakers(t));
+    }
+
+    [Fact]
+    public void SplitsLongTurns()
+    {
+        var t = Meetings.SpeakerTurns.Merge([S(0, 70, 0)], TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(30));
+        Assert.Equal(3, t.Count);
+        Assert.All(t, x => Assert.True(x.End - x.Start <= TimeSpan.FromSeconds(30)));
+        Assert.Equal(TimeSpan.FromSeconds(70), t[^1].End);
+    }
+
+    [Fact]
+    public async Task SplitBySpeakerReplacesTrackSegments()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ss-diar-" + Guid.NewGuid().ToString("N"));
+        using var mt = new Meetings.MeetingTranscriber(new EchoLengthTranscriber(), 16000, dir, null, null, tick: TimeSpan.FromHours(1));
+        var tone = new short[16000 * 20];
+        for (var i = 0; i < tone.Length; i++) tone[i] = (short)(8000 * Math.Sin(i * 0.05));
+        mt.Append(1, tone);
+        mt.Append(0, tone.AsSpan(0, 16000 * 3));
+        await mt.FinishAsync(default);
+        Assert.Contains(mt.Segments, s => s.Source == 1);
+        var n = await mt.SplitBySpeakerAsync(new FakeDiarizer([S(0, 8, 7), S(9, 15, 2), S(16, 19, 7)]), 1, null, default);
+        Assert.Equal(2, n);
+        var others = mt.Segments.Where(s => s.Source >= 1).ToList();
+        Assert.Equal([1, 2, 1], others.Select(s => s.Source));
+        Assert.Contains(mt.Segments, s => s.Source == 0);
+    }
+
+    private sealed class FakeDiarizer(Meetings.SpeakerSpan[] spans) : Meetings.ISpeakerDiarizer
+    {
+        public IReadOnlyList<Meetings.SpeakerSpan> Diarize(short[] samples, CancellationToken ct) => spans;
+    }
+
+    private sealed class EchoLengthTranscriber : Transcription.ITranscriber
+    {
+        public Task<Transcription.TranscriptionResult> TranscribeAsync(Transcription.TranscriptionRequest r, CancellationToken ct) =>
+            Task.FromResult(new Transcription.TranscriptionResult("Text " + new FileInfo(r.AudioPath).Length, "de"));
+    }
+}
+
+public class MeetingAppTests
+{
+    [Theory]
+    [InlineData("MSTeams_8wekyb3d8bbwe", "Microsoft Teams")]
+    [InlineData(@"C:#Users#me#AppData#Roaming#Zoom#bin#Zoom.exe", "Zoom")]
+    [InlineData(@"C:#Program Files#Cisco Spark#CiscoCollabHost.exe", "Webex")]
+    [InlineData(@"C:#Users#me#AppData#Local#slack#app-4.41.0#slack.exe", "Slack")]
+    [InlineData(@"C:#Program Files#SonicScript#SonicScript.exe", null)]
+    [InlineData(@"C:#Program Files#Google#Chrome#Application#chrome.exe", null)]
+    public void IdentifiesConferenceApps(string key, string? expected) => Assert.Equal(expected, SonicScript.Core.Meetings.MeetingApps.Identify(key));
+
+    [Fact]
+    public void InUseOnlyWhileNotStopped()
+    {
+        Assert.True(SonicScript.Core.Meetings.MeetingApps.InUse(133_000_000_000_000_000, 0));
+        Assert.False(SonicScript.Core.Meetings.MeetingApps.InUse(133_000_000_000_000_000, 133_000_000_000_000_001));
+        Assert.False(SonicScript.Core.Meetings.MeetingApps.InUse(0, 0));
     }
 }
