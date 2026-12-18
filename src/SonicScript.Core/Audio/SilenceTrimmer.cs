@@ -2,9 +2,9 @@ using System.Buffers.Binary;
 
 namespace SonicScript.Core.Audio;
 
-public sealed record TrimResult(string Path, TimeSpan Original, TimeSpan Trimmed, bool HasSpeech)
+public sealed record TrimResult(string Path, TimeSpan Original, TimeSpan Trimmed, bool HasSpeech, double Gain = 1)
 {
-    public bool Changed => Trimmed < Original;
+    public bool Changed => Trimmed < Original || Gain > 1;
 }
 
 /// <summary>
@@ -22,6 +22,11 @@ public static class SilenceTrimmer
     public static readonly TimeSpan KeptPause = TimeSpan.FromMilliseconds(500);
     /// <summary>Weniger Sprache als das gilt als "nichts gesagt".</summary>
     public static readonly TimeSpan MinSpeech = TimeSpan.FromMilliseconds(200);
+    /// <summary>Leise Aufnahmen werden so weit verstärkt, dass die lautesten Sprachstellen etwa diesen Pegel (RMS) haben.</summary>
+    public const double TargetLevel = 0.1;
+    /// <summary>Unter diesem Sprachpegel (RMS) gilt das Mikrofon als sehr leise.</summary>
+    public const double QuietLevel = 0.02;
+    public const double MaxGain = 12;
 
     /// <summary>
     /// Schreibt eine gekürzte Kopie neben die Datei ("…-trim.wav"), falls sich das lohnt; sonst ist
@@ -85,24 +90,68 @@ public static class SilenceTrimmer
             }
 
             var kept = keep.Count(k => k);
-            if (kept >= frames - 2) return new TrimResult(path, original, original, true); // lohnt nicht
+            var gain = GainFor(SpeechLevel(energy, speech));
+            if (kept >= frames - 2) keep = Enumerable.Repeat(true, frames).ToArray();
+            if (kept >= frames - 2 && gain <= 1) return new TrimResult(path, original, original, true); // lohnt nicht
+            kept = keep.Count(k => k);
 
             var outSamples = new short[kept * frameLen];
             var o = 0;
             for (var f = 0; f < frames; f++)
             {
                 if (!keep[f]) continue;
-                Array.Copy(samples, f * frameLen, outSamples, o, frameLen);
+                for (var i = 0; i < frameLen; i++)
+                    outSamples[o + i] = (short)Math.Clamp(Math.Round(samples[f * frameLen + i] * gain), short.MinValue, short.MaxValue);
                 o += frameLen;
             }
             var outPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!,
                 System.IO.Path.GetFileNameWithoutExtension(path) + "-trim.wav");
             PcmWav.Write(outPath, outSamples, rate);
-            return new TrimResult(outPath, original, TimeSpan.FromSeconds((double)outSamples.Length / rate), true);
+            return new TrimResult(outPath, original, TimeSpan.FromSeconds((double)outSamples.Length / rate), true, gain);
         }
         catch (Exception)
         {
             return Unchanged(path);
+        }
+    }
+
+    /// <summary>Pegel der lauteren Sprachstellen: 90-%-Quantil der Sprach-Rahmen (einzelne Spitzen zählen nicht).</summary>
+    internal static double SpeechLevel(double[] energy, bool[] speech)
+    {
+        var levels = energy.Where((_, i) => speech[i]).OrderBy(e => e).ToArray();
+        return levels.Length == 0 ? 0 : levels[(int)((levels.Length - 1) * 0.9)];
+    }
+
+    /// <summary>Verstärkung für leise Mikrofone (z. B. Bluetooth-Headsets), damit die Erkennung genug Signal hat.</summary>
+    internal static double GainFor(double speechLevel) =>
+        speechLevel <= 0 || speechLevel >= QuietLevel ? 1 : Math.Min(MaxGain, TargetLevel / speechLevel);
+
+    /// <summary>Sprachpegel einer Aufnahme (RMS der lauteren Sprachstellen); 0 = keine Sprache, null = nicht lesbar.</summary>
+    public static double? MeasureSpeechLevel(string path)
+    {
+        try
+        {
+            if (PcmWav.Read(path) is not { } wav) return null;
+            var (samples, rate) = wav;
+            var frameLen = rate * FrameMs / 1000;
+            var frames = samples.Length / frameLen;
+            if (frames < 3) return null;
+            var energy = new double[frames];
+            for (var f = 0; f < frames; f++)
+            {
+                double sum = 0;
+                for (var i = 0; i < frameLen; i++)
+                {
+                    var v = samples[f * frameLen + i] / 32768.0;
+                    sum += v * v;
+                }
+                energy[f] = Math.Sqrt(sum / frameLen);
+            }
+            return SpeechLevel(energy, DetectSpeech(energy));
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 
@@ -116,13 +165,15 @@ public static class SilenceTrimmer
 
     /// <summary>
     /// Sprache = Energie deutlich über dem Grundrauschen. Grundrauschen = 10-%-Quantil der Rahmen-Energie;
-    /// Schwelle mindestens 0,006 (sehr leise Aufnahmen) und höchstens 0,05.
+    /// Schwelle mindestens 0,0015 (leise Bluetooth-Headsets liefern Sprache um 0,003–0,006) und höchstens 0,05.
     /// </summary>
+    public const double MinThreshold = 0.0015;
+
     internal static bool[] DetectSpeech(double[] energy)
     {
         var sorted = energy.OrderBy(e => e).ToArray();
         var floor = sorted[(int)(sorted.Length * 0.1)];
-        var threshold = Math.Clamp(floor * 3.0, 0.006, 0.05);
+        var threshold = Math.Clamp(floor * 3.0, MinThreshold, 0.05);
         var speech = new bool[energy.Length];
         for (var i = 0; i < energy.Length; i++) speech[i] = energy[i] > threshold;
 

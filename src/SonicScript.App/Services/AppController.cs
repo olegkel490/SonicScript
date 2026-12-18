@@ -286,6 +286,22 @@ public sealed partial class AppController : IDisposable
         }
     }
 
+    private bool _quietMicWarned;
+
+    /// <summary>
+    /// Sehr leise Mikrofone (oft Bluetooth-Headsets) protokollieren und einmal pro Sitzung darauf hinweisen. Die
+    /// Erkennung verstärkt leise Aufnahmen selbst, aber ein höherer Eingangspegel ist zuverlässiger.
+    /// </summary>
+    private void CheckMicLevel(string path)
+    {
+        if (Core.Audio.SilenceTrimmer.MeasureSpeechLevel(path) is not { } level) return;
+        if (level >= Core.Audio.SilenceTrimmer.QuietLevel) return;
+        Log.Info($"Quiet microphone: speech level {level:0.0000} (RMS) on {Settings.Transcription.MicrophoneName}");
+        if (_quietMicWarned || level <= 0) return;
+        _quietMicWarned = true;
+        Toast.Show(Strings.Get("toast.mic_quiet"));
+    }
+
     private ModeDefinition ResolveMode(HotkeyBinding binding, ForegroundInfo target, AppSettings s, CycleEntry? entry)
     {
         if (binding.Action == HotkeyAction.Note || entry?.Kind == CycleKind.Note) return s.FindMode(s.Notes.ModeId) ?? s.DefaultMode;
@@ -609,6 +625,7 @@ public sealed partial class AppController : IDisposable
             ResetUi();
             return;
         }
+        CheckMicLevel(path);
 
         _processing = s;
         SetTrayState("busy");
