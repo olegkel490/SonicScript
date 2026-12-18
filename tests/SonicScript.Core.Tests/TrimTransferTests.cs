@@ -204,3 +204,36 @@ public class MailEnglishModeTests
         Assert.Equal(BuiltInModes.MailId, ModeKeywords.Detect("Mail: Hallo Anna", s)!.Mode.Id);
     }
 }
+
+public class QuietMicTests
+{
+    private const int Rate = 16000;
+
+    /// <summary>Lauter Anfang (Begrüßung), danach leise Sprache wie bei einem leisen Bluetooth-Headset.</summary>
+    [Fact]
+    public void QuietSpeechAfterLoudGreetingIsKeptAndBoosted()
+    {
+        using var dir = new TempDir();
+        var rnd = new Random(2);
+        var samples = new List<short>();
+        void Add(double sec, double amp)
+        {
+            var n = (int)(sec * Rate);
+            for (var i = 0; i < n; i++)
+                samples.Add((short)(Math.Sin(2 * Math.PI * 300 * i / Rate) * amp * 32768 + rnd.Next(-15, 15)));
+        }
+        Add(0.5, 0);
+        Add(1.0, 0.02);     // "Hallo Anna" – lauter
+        Add(0.4, 0);
+        Add(8.0, 0.006);    // Rest der Mail – RMS ≈ 0,004
+        Add(0.5, 0);
+        var path = Path.Combine(dir.Path, "quiet.wav");
+        PcmWav.Write(path, samples.ToArray(), Rate);
+
+        var r = SilenceTrimmer.Trim(path);
+        Assert.True(r.HasSpeech);
+        Assert.True(r.Trimmed.TotalSeconds > 9, $"nur {r.Trimmed.TotalSeconds:0.0} s behalten");
+        Assert.True(r.Gain > 1);
+        Assert.True(SilenceTrimmer.MeasureSpeechLevel(path) < SilenceTrimmer.QuietLevel);
+    }
+}
