@@ -41,6 +41,9 @@ public sealed record DictationResult(
     /// <summary>Cloud-Erkennung fiel aus, lokal erkannt.</summary>
     public bool UsedFallbackTranscriber { get; init; }
 
+    /// <summary>Gesprochenes "Enter drücken" am Ende: nach dem Einfügen Enter senden.</summary>
+    public bool PressEnter { get; init; }
+
     /// <summary>Name des eingefügten Textbausteins, falls einer erkannt wurde.</summary>
     public string? Snippet { get; init; }
 
@@ -78,22 +81,37 @@ public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? cha
         var language = tr.Language ?? (settings.Transcription.Language == "auto" ? null : settings.Transcription.Language);
         var dictionary = new DictionaryApplier(settings.Dictionary);
         var verbatim = PostProcess(tr.Text, language, dictionary);
+        var pressEnter = false;
+        if (settings.SpokenKeyCommands)
+        {
+            (verbatim, pressEnter) = SpokenCommands.StripEnter(verbatim);
+            verbatim = SpokenCommands.MarkBreaks(verbatim);
+        }
 
         if (SnippetMatcher.Match(verbatim, settings.Snippets) is { } snippet)
-            return new DictationResult(verbatim, SnippetMatcher.Expand(snippet.Text, DateTime.Now), language, mode, DictationWarning.None, null)
+            return new DictationResult(SpokenCommands.ResolveBreaks(verbatim), SnippetMatcher.Expand(snippet.Text, DateTime.Now), language, mode, DictationWarning.None, null)
             {
                 UsedFallbackTranscriber = tr.Fallback,
                 Snippet = snippet.Name,
+                PressEnter = pressEnter,
             };
 
         if (allowKeywords && settings.VoiceKeywords && ModeKeywords.Detect(verbatim, settings) is { } kw)
         {
             var r = await RewriteAsync(kw.Rest, language, kw.Mode, settings, dictionary, ct, replyTo).ConfigureAwait(false);
-            return r with { SaveAsNote = kw.IsNote, Keyword = kw.Keyword, UsedFallbackTranscriber = tr.Fallback };
+            return Resolve(r) with { SaveAsNote = kw.IsNote, Keyword = kw.Keyword, UsedFallbackTranscriber = tr.Fallback, PressEnter = pressEnter };
         }
         var result = await RewriteAsync(verbatim, language, mode, settings, dictionary, ct, replyTo).ConfigureAwait(false);
-        return result with { UsedFallbackTranscriber = tr.Fallback };
+        return Resolve(result) with { UsedFallbackTranscriber = tr.Fallback, PressEnter = pressEnter };
     }
+
+    /// <summary>Umbruch-Platzhalter in echte Zeilenumbrüche verwandeln.</summary>
+    private static DictationResult Resolve(DictationResult r) => r with
+    {
+        Verbatim = SpokenCommands.ResolveBreaks(r.Verbatim),
+        Final = SpokenCommands.ResolveBreaks(r.Final),
+        RejectedText = r.RejectedText is null ? null : SpokenCommands.ResolveBreaks(r.RejectedText),
+    };
 
     /// <summary>Meeting-Mitschrift zusammenfassen (Zusammenfassung, Entscheidungen, Aufgaben). null = kein Sprachmodell / Fehler.</summary>
     public async Task<(string? Summary, string? Error)> SummarizeMeetingAsync(string transcript, bool german, CancellationToken ct)
@@ -175,6 +193,10 @@ public sealed class DictationPipeline(ITranscriber transcriber, IChatClient? cha
         var system = reply
             ? PromptBuilder.BuildReplySystemPrompt(mode, language, settings.Dictionary.Terms)
             : PromptBuilder.BuildSystemPrompt(mode, language, settings.Dictionary.Terms, settings.AdaptToApp ? TargetApp : AppCategory.None);
+        if (SpokenCommands.HasBreaks(verbatim))
+            system += "\n" + (PromptBuilder.IsGerman(language)
+                ? $"Die Platzhalter {SpokenCommands.LineToken} (Zeilenumbruch) und {SpokenCommands.ParagraphToken} (Absatz) hat der Sprecher diktiert: übernimm sie unverändert an der passenden Stelle."
+                : $"The tokens {SpokenCommands.LineToken} (line break) and {SpokenCommands.ParagraphToken} (paragraph) were dictated by the speaker: keep them unchanged at the matching place.");
         var user = reply ? PromptBuilder.BuildReplyUserMessage(replyTo!, verbatim) : PromptBuilder.BuildUserMessage(verbatim);
         var a = await CompleteGuardedAsync(system, user, mode.Temperature, verbatim, mode.Kind, ct).ConfigureAwait(false);
 

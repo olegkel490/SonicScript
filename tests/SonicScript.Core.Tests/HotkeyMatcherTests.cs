@@ -203,4 +203,75 @@ public class HotkeyMatcherTests
         Assert.Null(m.OnKey(LControl, false).Event);
         Assert.Equal(HotkeyEventKind.Stop, m.OnKey(RControl, false).Event?.Kind);
     }
+
+    private static int? Tap(HotkeyMatcher m, FakeTime time, TimeSpan hold)
+    {
+        m.OnKey(LControl, true);
+        m.OnKey(LMenu, true);
+        var start = m.OnKey(Space, true);
+        time.Advance(hold);
+        m.OnKey(Space, false);
+        m.OnKey(LMenu, false);
+        m.OnKey(LControl, false);
+        return start.Event?.Session;
+    }
+
+    [Fact]
+    public void DoubleTapLatchesHoldRecordingUntilNextPress()
+    {
+        var m = Create();
+        var first = Tap(m, _time, TimeSpan.FromMilliseconds(120));
+        Assert.False(m.IsSessionActive);
+        _time.Advance(TimeSpan.FromMilliseconds(150));
+
+        m.OnKey(LControl, true);
+        m.OnKey(LMenu, true);
+        var start = m.OnKey(Space, true);
+        Assert.Equal(HotkeyEventKind.Start, start.Event?.Kind);
+        Assert.True(m.IsLatched);
+        Assert.NotEqual(first, start.Event?.Session);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Null(m.OnKey(Space, false).Event);
+        m.OnKey(LMenu, false);
+        m.OnKey(LControl, false);
+        Assert.True(m.IsSessionActive);
+
+        // Verspätetes Abbrechen des ersten Tippens darf die eingerastete Sitzung nicht beenden.
+        m.EndSession(first!.Value);
+        Assert.True(m.IsSessionActive);
+
+        _time.Advance(TimeSpan.FromSeconds(5));
+        m.OnKey(LControl, true);
+        m.OnKey(LMenu, true);
+        var stop = m.OnKey(Space, true);
+        Assert.Equal(HotkeyEventKind.Stop, stop.Event?.Kind);
+        Assert.True(stop.Swallow);
+        Assert.False(m.IsSessionActive);
+    }
+
+    [Fact]
+    public void SlowSecondPressIsANormalHold()
+    {
+        var m = Create();
+        Tap(m, _time, TimeSpan.FromMilliseconds(120));
+        _time.Advance(TimeSpan.FromSeconds(1));
+        m.OnKey(LControl, true);
+        m.OnKey(LMenu, true);
+        m.OnKey(Space, true);
+        Assert.False(m.IsLatched);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(HotkeyEventKind.Stop, m.OnKey(Space, false).Event?.Kind);
+    }
+
+    [Fact]
+    public void LongHoldThenQuickPressIsNotLatched()
+    {
+        var m = Create();
+        Tap(m, _time, TimeSpan.FromSeconds(3));
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        m.OnKey(LControl, true);
+        m.OnKey(LMenu, true);
+        m.OnKey(Space, true);
+        Assert.False(m.IsLatched);
+    }
 }

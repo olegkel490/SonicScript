@@ -118,6 +118,8 @@
             <CheckBox IsChecked="{Binding NoteInCycle}" Content="{l:Tr settings.cycle_note}" />
             <CheckBox IsChecked="{Binding AppRulesSelectMode}" Content="{l:Tr settings.app_rules_mode}" />
 
+            <CheckBox IsChecked="{Binding SpokenKeyCommands}" Content="{l:Tr settings.spoken_keys}" Margin="0,8,0,0" />
+            <TextBlock Classes="hint" Text="{l:Tr settings.spoken_keys_hint}" TextWrapping="Wrap" />
             <CheckBox IsChecked="{Binding VoiceKeywords}" Content="{l:Tr settings.voice_keywords}" Margin="0,8,0,0" />
             <TextBlock Classes="hint" Text="{l:Tr settings.voice_keywords_hint}" />
 
@@ -233,10 +235,11 @@
               <TextBlock Grid.Row="1" Text="{l:Tr common.baseurl}" VerticalAlignment="Center" />
               <TextBox x:Name="CloudBaseUrl" Grid.Row="1" Grid.Column="1" Margin="0,4" Text="{Binding Transcription.Cloud.BaseUrl}" />
               <TextBlock Grid.Row="2" Text="{l:Tr common.model}" VerticalAlignment="Center" />
-              <TextBox Grid.Row="2" Grid.Column="1" Margin="0,4" Text="{Binding Transcription.Cloud.Model}" />
+              <TextBox x:Name="CloudModel" Grid.Row="2" Grid.Column="1" Margin="0,4" Text="{Binding Transcription.Cloud.Model}" />
               <TextBlock Grid.Row="3" Text="{l:Tr common.apikey}" VerticalAlignment="Center" />
               <TextBox x:Name="CloudKey" Grid.Row="3" Grid.Column="1" Margin="0,4" PasswordChar="•" />
             </Grid>
+            <TextBlock Classes="hint" Text="{l:Tr settings.speech.groq_hint}" TextWrapping="Wrap" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

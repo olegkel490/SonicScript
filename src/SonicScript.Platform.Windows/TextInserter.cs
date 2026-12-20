@@ -54,6 +54,16 @@ public sealed class TextInserter
         return InsertOutcome.Inserted;
     }
 
+    /// <summary>Enter an die Ziel-App (gesprochenes "Enter drücken"). false = Fenster gewechselt o. Ä.</summary>
+    public static async Task<bool> PressEnterAsync(ForegroundInfo target)
+    {
+        if (target.Handle != IntPtr.Zero && ForegroundWindow.Current != target.Handle) return false;
+        if (!await WaitForModifiersReleasedAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(true)) return false;
+        await Task.Delay(60).ConfigureAwait(true); // Einfügen erst ankommen lassen
+        const ushort VK_RETURN = 0x0D;
+        return Send(Key(VK_RETURN, false), Key(VK_RETURN, true)) != 0;
+    }
+
     /// <summary>Strg+Z an die Ziel-App (nimmt das letzte Einfügen zurück). false = nicht möglich.</summary>
     public static async Task<bool> UndoAsync(ForegroundInfo target)
     {

@@ -40,6 +40,8 @@ public sealed partial class AppController : IDisposable
     private sealed class Session
     {
         public required HotkeyBinding Binding { get; set; }
+        /// <summary>Sitzungsnummer im Tasten-Matcher (0 = nicht per Taste gestartet).</summary>
+        public int HotkeySession { get; init; }
         public required ModeDefinition Mode { get; set; }
         public required bool IsNote { get; init; }
         public required bool IsEdit { get; init; }
@@ -253,7 +255,7 @@ public sealed partial class AppController : IDisposable
         switch (ev.Kind)
         {
             case HotkeyEventKind.Start when ev.Binding is not null:
-                StartRecording(ev.Binding);
+                StartRecording(ev.Binding, hotkeySession: ev.Session);
                 break;
             case HotkeyEventKind.Switch when ev.Binding is not null:
                 SwitchMode(ev.Binding);
@@ -419,11 +421,11 @@ public sealed partial class AppController : IDisposable
     }
 
 
-    private void StartRecording(HotkeyBinding binding, ForegroundInfo? targetOverride = null, string? presetSelection = null)
+    private void StartRecording(HotkeyBinding binding, ForegroundInfo? targetOverride = null, string? presetSelection = null, int hotkeySession = 0)
     {
         if (_recording is not null || _processing is not null)
         {
-            _hook.Matcher?.EndSession();
+            _hook.Matcher?.EndSession(hotkeySession);
             return;
         }
 
@@ -432,7 +434,7 @@ public sealed partial class AppController : IDisposable
         var isNote = binding.Action == HotkeyAction.Note || entry?.Kind == CycleKind.Note;
         if (isNote && string.IsNullOrWhiteSpace(settings.Notes.Folder))
         {
-            _hook.Matcher?.EndSession();
+            _hook.Matcher?.EndSession(hotkeySession);
             Toast.Show(Strings.Get("library.no_folder"), isError: true);
             return;
         }
@@ -440,7 +442,7 @@ public sealed partial class AppController : IDisposable
         var transcriber = EnsureTranscriber();
         if (transcriber is null)
         {
-            _hook.Matcher?.EndSession();
+            _hook.Matcher?.EndSession(hotkeySession);
             Toast.Show(Strings.Get("toast.no_model"), isError: true);
             OpenSettings("speech");
             return;
@@ -452,6 +454,7 @@ public sealed partial class AppController : IDisposable
         var session = new Session
         {
             Binding = binding,
+            HotkeySession = hotkeySession,
             Mode = binding.Action == HotkeyAction.Continue ? ContinueMode(settings) : ResolveMode(binding, target, settings, entry),
             IsContinue = binding.Action == HotkeyAction.Continue,
             IsNote = isNote,
@@ -483,7 +486,7 @@ public sealed partial class AppController : IDisposable
             catch (Exception ex2)
             {
                 Log.Error("Recorder", ex2);
-                _hook.Matcher?.EndSession();
+                _hook.Matcher?.EndSession(hotkeySession);
                 Toast.Show(Strings.Format("toast.mic_failed", ex2.Message), isError: true);
                 return;
             }
@@ -491,7 +494,7 @@ public sealed partial class AppController : IDisposable
         catch (Exception ex)
         {
             Log.Error("Recorder", ex);
-            _hook.Matcher?.EndSession();
+            _hook.Matcher?.EndSession(hotkeySession);
             Toast.Show(Strings.Format("toast.mic_failed", ex.Message), isError: true);
             return;
         }
@@ -574,13 +577,14 @@ public sealed partial class AppController : IDisposable
         if (_recording is { } rec)
         {
             _recording = null;
-            _hook.Matcher?.EndSession();
+            _hook.Matcher?.EndSession(rec.HotkeySession);
             EndRecordingFeedback(rec, Cue.Cancel);
             Log.Info("Recording cancelled");
             StopLiveSink(rec);
             rec.Live?.Dispose();
             await _recorder.CancelAsync();
-            ResetUi();
+            // Doppeltippen: Die eingerastete Aufnahme läuft schon wieder – deren Anzeige nicht zurücksetzen.
+            if (_recording is null) ResetUi();
         }
         else
         {
@@ -592,7 +596,7 @@ public sealed partial class AppController : IDisposable
     {
         if (_recording is not { } s) return;
         _recording = null;
-        _hook.Matcher?.EndSession();
+        _hook.Matcher?.EndSession(s.HotkeySession);
         EndRecordingFeedback(s, Cue.Stop);
         StopLiveSink(s);
 
@@ -764,6 +768,13 @@ public sealed partial class AppController : IDisposable
 
     private async Task DeliverAsync(Session s, DictationResult result, FocusContext? context, bool replyInClipboard = false, bool foundMail = false)
     {
+        if (result.IsEmpty && result.PressEnter && !s.IsNote)
+        {
+            // Nur "Enter drücken" gesagt.
+            await TextInserter.PressEnterAsync(s.Target);
+            Log.Info("Dictation done: only \"press enter\"");
+            return;
+        }
         if (result.IsEmpty)
         {
             Log.Info($"Dictation done: {result.Mode.Id}, nothing heard, {s.AudioDuration.TotalSeconds:0.0} s audio");
@@ -816,6 +827,8 @@ public sealed partial class AppController : IDisposable
             var text = s.Settings.Insertion.FitToContext ? InsertionFitter.Fit(result.Final, context?.TextBefore) : result.Final;
             var outcome = await _inserter.InsertAsync(text, method, target, s.Settings.Insertion);
             ReportOutcome(outcome, method);
+            if (outcome == InsertOutcome.Inserted && result.PressEnter && !await TextInserter.PressEnterAsync(target))
+                Log.Info("Press enter skipped: window changed");
             if (outcome == InsertOutcome.Inserted)
             {
                 _lastInsert = new LastInsert(target, result.Final, result.Verbatim, context?.TextBefore, DateTime.UtcNow, false, result.Mode.Id);

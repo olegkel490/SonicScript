@@ -160,6 +160,8 @@ public sealed partial class SettingsWindow : Window
         {
             var url = ProviderPresets.BaseUrl(_s.Transcription.Cloud.Preset);
             if (url.Length > 0) Get<TextBox>("CloudBaseUrl").Text = url;
+            if (ProviderPresets.DefaultTranscriptionModel(_s.Transcription.Cloud.Preset) is { } model)
+                Get<TextBox>("CloudModel").Text = model;
         };
         Get<TextBox>("CloudKey").Watermark = _app.Secrets.Has(AppController.TranscriptionSecret)
             ? "•••••••• (" + Strings.Get("common.apikey.placeholder") + ")" : "";

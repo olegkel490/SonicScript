@@ -51,7 +51,8 @@ public enum HotkeyEventKind
     QuickEdit,
 }
 
-public readonly record struct HotkeyEvent(HotkeyEventKind Kind, HotkeyBinding? Binding);
+/// <param name="Session">Nummer der Aufnahme-Sitzung im Matcher (für <see cref="HotkeyMatcher.EndSession"/>); 0 = keine.</param>
+public readonly record struct HotkeyEvent(HotkeyEventKind Kind, HotkeyBinding? Binding, int Session = 0);
 
 /// <param name="Replay">
 /// Kurz angetippte Halten-Kombi mit Haupttaste (z. B. Strg+-): Aufnahme verworfen, die Kombination soll
@@ -75,6 +76,12 @@ public sealed class HotkeyMatcher
     /// <summary>Kürzer gehaltene Kombis mit Haupttaste gelten als normales Tippen (Antippen = Originalfunktion).</summary>
     public static readonly TimeSpan TapThreshold = TimeSpan.FromMilliseconds(350);
 
+    /// <summary>
+    /// Halten-Taste kurz antippen und innerhalb dieser Zeit erneut drücken = Aufnahme einrasten (freihändig);
+    /// erneutes Drücken beendet sie.
+    /// </summary>
+    public static readonly TimeSpan DoubleTapWindow = TimeSpan.FromMilliseconds(450);
+
     private readonly IReadOnlyList<HotkeyBinding> _bindings;
     private readonly int _cancelKey;
     private readonly TimeProvider _time;
@@ -89,6 +96,10 @@ public sealed class HotkeyMatcher
     public static readonly TimeSpan StaleRepeatGap = TimeSpan.FromMilliseconds(1500);
     private long _sessionStart;
     private bool _winConsumed;
+    private HotkeyBinding? _tapBinding;
+    private long _tapEnd;
+    private bool _latched;
+    private int _session;
 
     public HotkeyMatcher(IEnumerable<HotkeyBinding> bindings, int cancelKey = VirtualKeys.Escape, TimeProvider? time = null)
     {
@@ -100,11 +111,22 @@ public sealed class HotkeyMatcher
     public HotkeyBinding? ActiveBinding { get; private set; }
     public bool IsSessionActive => ActiveBinding is not null;
 
+    /// <summary>Halten-Aufnahme per Doppeltippen eingerastet: Loslassen beendet sie nicht.</summary>
+    public bool IsLatched => ActiveBinding is not null && _latched;
+
     /// <summary>Von außen beenden (z. B. Klick auf den Aufnahme-Indikator oder Fehler).</summary>
+    /// <param name="session">
+    /// Nur diese Sitzung beenden (aus <see cref="HotkeyEvent.Session"/>); 0 = die aktuelle. Verhindert, dass ein
+    /// verspätet verarbeitetes Abbrechen (erstes Tippen eines Doppeltippens) die schon eingerastete Sitzung beendet.
+    /// </param>
     /// <remarks>Der Tastatur-Hook läuft auf einem eigenen Thread und sperrt den Matcher während jeder Taste.</remarks>
-    public void EndSession()
+    public void EndSession(int session = 0)
     {
-        lock (this) ActiveBinding = null;
+        lock (this)
+        {
+            if (session != 0 && session != _session) return;
+            ActiveBinding = null;
+        }
     }
 
     public KeyModifiers CurrentModifiers
@@ -149,10 +171,10 @@ public sealed class HotkeyMatcher
             _swallowedDowns.Remove(k);
         }
         LastForgotten = stale;
-        if (ActiveBinding is { Trigger: TriggerMode.Hold } active && stale.Any(k => IsPartOf(active.Combo, k)))
+        if (ActiveBinding is { Trigger: TriggerMode.Hold } active && !_latched && stale.Any(k => IsPartOf(active.Combo, k)))
         {
             ActiveBinding = null;
-            return new HotkeyEvent(HotkeyEventKind.Stop, active);
+            return new HotkeyEvent(HotkeyEventKind.Stop, active, _session);
         }
         return null;
     }
@@ -180,10 +202,10 @@ public sealed class HotkeyMatcher
             // Loslassen ging verloren (Sperrbildschirm o. Ä.): wie Loslassen + neuer Druck behandeln.
             _swallowedDowns.Remove(vk);
             LastForgotten = [vk];
-            if (ActiveBinding is { Trigger: TriggerMode.Hold } hold && IsPartOf(hold.Combo, vk))
+            if (ActiveBinding is { Trigger: TriggerMode.Hold } hold && !_latched && IsPartOf(hold.Combo, vk))
             {
                 ActiveBinding = null;
-                return Swallowed(vk, new HotkeyEvent(HotkeyEventKind.Stop, hold));
+                return Swallowed(vk, new HotkeyEvent(HotkeyEventKind.Stop, hold, _session));
             }
         }
 
@@ -195,17 +217,17 @@ public sealed class HotkeyMatcher
             if (vk == _cancelKey)
             {
                 ActiveBinding = null;
-                return Swallowed(vk, new HotkeyEvent(HotkeyEventKind.Cancel, active));
+                return Swallowed(vk, new HotkeyEvent(HotkeyEventKind.Cancel, active, _session));
             }
 
-            if (active.Trigger == TriggerMode.Toggle)
+            if (active.Trigger == TriggerMode.Toggle || _latched)
             {
                 if (Matches(active.Combo, vk, mods, isMod))
                 {
                     ActiveBinding = null;
                     return active.Combo.IsModifierOnly
-                        ? new KeyResult(false, new HotkeyEvent(HotkeyEventKind.Stop, active), false)
-                        : Swallowed(vk, new HotkeyEvent(HotkeyEventKind.Stop, active));
+                        ? new KeyResult(false, new HotkeyEvent(HotkeyEventKind.Stop, active, _session), false)
+                        : Swallowed(vk, new HotkeyEvent(HotkeyEventKind.Stop, active, _session));
                 }
                 return KeyResult.PassThrough;
             }
@@ -222,7 +244,7 @@ public sealed class HotkeyMatcher
                     {
                         ActiveBinding = upgrade;
                         if (mods.HasFlag(KeyModifiers.Win)) _winConsumed = true;
-                        return new KeyResult(false, new HotkeyEvent(HotkeyEventKind.Switch, upgrade), false);
+                        return new KeyResult(false, new HotkeyEvent(HotkeyEventKind.Switch, upgrade, _session), false);
                     }
                     return KeyResult.PassThrough;
                 }
@@ -231,7 +253,7 @@ public sealed class HotkeyMatcher
                 {
                     // Ctrl+Win+D o. Ä.: der Nutzer wollte ein Systemkürzel, keine Aufnahme.
                     ActiveBinding = null;
-                    return new KeyResult(false, new HotkeyEvent(HotkeyEventKind.Cancel, active), false);
+                    return new KeyResult(false, new HotkeyEvent(HotkeyEventKind.Cancel, active, _session), false);
                 }
             }
             return KeyResult.PassThrough;
@@ -256,9 +278,14 @@ public sealed class HotkeyMatcher
         }
         else
         {
+            // Doppeltippen: dieselbe Halten-Taste kurz nach einem Antippen erneut gedrückt → einrasten.
+            _latched = match.Trigger == TriggerMode.Hold && _tapBinding == match &&
+                       _time.GetElapsedTime(_tapEnd, now) < DoubleTapWindow;
+            _tapBinding = null;
             ActiveBinding = match;
             _sessionStart = _time.GetTimestamp();
-            ev = new HotkeyEvent(HotkeyEventKind.Start, match);
+            _session++;
+            ev = new HotkeyEvent(HotkeyEventKind.Start, match, _session);
         }
         if (match.Combo.Modifiers.HasFlag(KeyModifiers.Win)) _winConsumed = true;
 
@@ -275,17 +302,23 @@ public sealed class HotkeyMatcher
         HotkeyEvent? ev = null;
         KeyCombo? replay = null;
 
-        if (ActiveBinding is { Trigger: TriggerMode.Hold } active && IsPartOf(active.Combo, vk))
+        if (ActiveBinding is { Trigger: TriggerMode.Hold } active && !_latched && IsPartOf(active.Combo, vk))
         {
             ActiveBinding = null;
-            if (!active.Combo.IsModifierOnly && _time.GetElapsedTime(_sessionStart) < TapThreshold)
+            var tapped = _time.GetElapsedTime(_sessionStart) < TapThreshold;
+            if (tapped)
             {
-                ev = new HotkeyEvent(HotkeyEventKind.Cancel, active);
+                _tapBinding = active;
+                _tapEnd = _time.GetTimestamp();
+            }
+            if (!active.Combo.IsModifierOnly && tapped)
+            {
+                ev = new HotkeyEvent(HotkeyEventKind.Cancel, active, _session);
                 replay = active.Combo;
             }
             else
             {
-                ev = new HotkeyEvent(HotkeyEventKind.Stop, active);
+                ev = new HotkeyEvent(HotkeyEventKind.Stop, active, _session);
             }
         }
 

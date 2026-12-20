@@ -22,6 +22,8 @@ public sealed class AppSettings
 
     /// <summary>Sprachbefehle am Diktatanfang ("Prompt: …", "Englisch: …", "Notiz: …") wechseln den Modus.</summary>
     public bool VoiceKeywords { get; set; }
+    /// <summary>"neue Zeile", "neuer Absatz" und "Enter drücken" (am Ende) als Tastenbefehle ausführen.</summary>
+    public bool SpokenKeyCommands { get; set; } = true;
 
     /// <summary>Aktuell gewählter Modus für die Diktat-Taste (Moduswechsel mit Vor/Zurück). Auch "action:edit"/"action:note".</summary>
     public string CurrentModeId { get; set; } = BuiltInModes.VerbatimId;
@@ -405,6 +407,8 @@ public enum ProviderPreset
     Custom,
     /// <summary>Eingebaut: llama.cpp + GGUF-Modell auf diesem PC, ohne Internet und ohne Ollama.</summary>
     BuiltIn,
+    /// <summary>Groq: kostenloses Kontingent, sehr schnelle Whisper-Erkennung (OpenAI-kompatibel).</summary>
+    Groq,
 }
 
 public sealed class EndpointSettings
@@ -428,10 +432,20 @@ public static class ProviderPresets
         ProviderPreset.LmStudio => "http://localhost:1234/v1",
         ProviderPreset.OpenRouter => "https://openrouter.ai/api/v1",
         ProviderPreset.OpenAI => "https://api.openai.com/v1",
+        ProviderPreset.Groq => "https://api.groq.com/openai/v1",
         _ => "",
     };
 
-    public static bool NeedsApiKey(ProviderPreset p) => p is ProviderPreset.OpenRouter or ProviderPreset.OpenAI;
+    public static bool NeedsApiKey(ProviderPreset p) => p is ProviderPreset.OpenRouter or ProviderPreset.OpenAI or ProviderPreset.Groq;
+
+    /// <summary>Passendes Erkennungsmodell beim Wechsel des Anbieters (null = Eingabe behalten).</summary>
+    public static string? DefaultTranscriptionModel(ProviderPreset p) => p switch
+    {
+        ProviderPreset.OpenRouter => "openai/whisper-large-v3",
+        ProviderPreset.OpenAI => "whisper-1",
+        ProviderPreset.Groq => "whisper-large-v3-turbo",
+        _ => null,
+    };
 }
 
 public enum InsertionMethod
