@@ -17,7 +17,7 @@ namespace SonicScript.App.Views;
 /// </summary>
 public sealed partial class LibraryWindow : Window
 {
-    private static readonly IBrush UsedBrush = new SolidColorBrush(Color.Parse("#4022C55E"));
+    private static readonly IBrush UsedBrush = new SolidColorBrush(Color.Parse("#405CCFB4"));
     private AppSettings _settings;
     private DateOnly _day = DateOnly.FromDateTime(DateTime.Now);
 

@@ -33,7 +33,7 @@ public sealed class FileTranscribeWindow : Window
         MinHeight = 300;
         var drop = new Border
         {
-            BorderBrush = new SolidColorBrush(Color.Parse("#808080")),
+            BorderBrush = SoftDepth.Brush(SoftDepth.Current.Muted),
             BorderThickness = new Thickness(1.5),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16),
@@ -139,7 +139,7 @@ public sealed class FileTranscribeWindow : Window
                 {
                     Log.Error("File transcription " + Path.GetFileName(path), ex);
                     status.Text = "✕ " + ex.Message;
-                    status.Foreground = new SolidColorBrush(Color.Parse("#E5484D"));
+                    status.Foreground = SoftDepth.Brush(SoftDepth.Current.Hot);
                 }
             }
         }

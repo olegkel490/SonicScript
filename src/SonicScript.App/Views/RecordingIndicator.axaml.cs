@@ -52,7 +52,7 @@ public sealed partial class RecordingIndicator : Window
     {
         this.FindControl<TextBlock>("Symbol")!.Text = isNote ? "✎" : mode.Symbol;
         this.FindControl<TextBlock>("Label")!.Text = isNote ? Strings.Get("indicator.note") : mode.Name;
-        this.FindControl<Ellipse>("Dot")!.Fill = new SolidColorBrush(Color.Parse("#EF4444"));
+        this.FindControl<Ellipse>("Dot")!.Fill = SoftDepth.Brush(SoftDepth.Dark.Hot);
         this.FindControl<StackPanel>("Bars")!.IsVisible = true;
         _processing = false;
         SetBarColor(OverlayChrome.Palette.Accent);
@@ -64,10 +64,10 @@ public sealed partial class RecordingIndicator : Window
     public void ShowProcessing()
     {
         this.FindControl<TextBlock>("Label")!.Text = Strings.Get("indicator.processing");
-        this.FindControl<Ellipse>("Dot")!.Fill = new SolidColorBrush(Color.Parse("#F59E0B"));
+        this.FindControl<Ellipse>("Dot")!.Fill = SoftDepth.Brush(SoftDepth.Dark.Warn);
         // Ruhige Welle in Bernstein statt Pegel
         _processing = true;
-        SetBarColor(Color.Parse("#F5A524"));
+        SetBarColor(SoftDepth.Dark.Warn);
         this.FindControl<StackPanel>("Bars")!.IsVisible = true;
         _anim.Start();
         ShowAtBottom();

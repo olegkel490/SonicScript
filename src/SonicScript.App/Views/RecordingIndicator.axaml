@@ -9,7 +9,7 @@
     <StackPanel Spacing="6">
     <TextBlock x:Name="Preview" FontSize="13" TextWrapping="Wrap" MaxWidth="520" IsVisible="False" Opacity="0.85" />
     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center">
-      <Ellipse x:Name="Dot" Width="10" Height="10" Fill="#EF4444" VerticalAlignment="Center" />
+      <Ellipse x:Name="Dot" Width="10" Height="10" Fill="#FF6A3D" VerticalAlignment="Center" />
       <TextBlock x:Name="Symbol" FontSize="15" VerticalAlignment="Center" />
       <TextBlock x:Name="Label" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
       <StackPanel x:Name="Bars" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Height="22" />

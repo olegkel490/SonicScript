@@ -54,6 +54,7 @@ public sealed class QuickEditWindow : Window
             var number = (i + 1) % 10;
             var b = new Button
             {
+                Classes = { "row" },
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Background = Brushes.Transparent,
