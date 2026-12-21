@@ -22,7 +22,7 @@ public sealed class MeetingWindow : Window
     private readonly List<TextBox> _names = [];
     private readonly StackPanel _namePanel = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly TextBox _title = new() { MinWidth = 260 };
-    private readonly Button _start = new();
+    private readonly Button _start = new() { Classes = { "cta" } };
     private readonly TextBlock _time = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 16, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _status = new() { Opacity = 0.7, FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _transcript = new() { Spacing = 8 };
@@ -105,11 +105,13 @@ public sealed class MeetingWindow : Window
                 _status,
                 _after,
                 _summary,
-                new Separator(),
             },
         };
-        DockPanel.SetDock(top, Dock.Top);
-        Content = new DockPanel { Margin = new Thickness(16), Children = { top, _scroll } };
+        // Soft Depth: Steuerung als erhabenes Panel, Mitschrift in einer Mulde
+        var topPanel = new Border { Classes = { "panel" }, Child = top, Margin = new Thickness(0, 0, 0, 20) };
+        var transcriptWell = new Border { Classes = { "well" }, Child = _scroll, Padding = new Thickness(16, 12) };
+        DockPanel.SetDock(topPanel, Dock.Top);
+        Content = new DockPanel { Margin = new Thickness(20), Children = { topPanel, transcriptWell } };
         _status.Text = Strings.Get("meeting.hint");
         _timer.Tick += (_, _) => _time.Text = Core.Meetings.MeetingDocument.Stamp(DateTime.Now - _started);
     }

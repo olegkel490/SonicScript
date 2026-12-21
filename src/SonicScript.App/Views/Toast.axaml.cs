@@ -55,7 +55,7 @@ public sealed partial class Toast : Window
             if (isError)
             {
                 var box = t.FindControl<Border>("Box")!;
-                box.BorderBrush = new SolidColorBrush(Color.Parse("#E5484D"));
+                box.BorderBrush = SoftDepth.Brush(SoftDepth.Current.Hot);
                 box.BorderThickness = new Thickness(0, 0, 0, 3); // roter Streifen unten
             }
             t._timer.Interval = stay ?? TimeSpan.FromSeconds(primaryText is not null ? 20 : isError ? 7 : 4);

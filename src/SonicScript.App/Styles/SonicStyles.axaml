@@ -1,32 +1,295 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- SonicScript-Gestaltung (auch von den UI-Tests geladen) -->
+  <!--
+    SonicScript-Gestaltung "Soft Depth" (auch von den UI-Tests geladen):
+    Fläche = Hintergrund, Tiefe nur über Licht (oben links) und Schatten (unten rechts).
+    Erhaben = anfassen/lesen (Knöpfe, Panels), eingelassen = aufnehmen (Eingaben, aktive Zustände).
+    Mint = aktiv/erledigt, Orange = jetzt/dringend (höchstens ein Hauptbefehl), Gelb = bald, sonst Grautöne.
+  -->
   <FluentTheme>
     <FluentTheme.Palettes>
-      <!-- SonicScript-Farben: ruhiges Blau-Türkis -->
-      <ColorPaletteResources x:Key="Light" Accent="#1F7A99" RegionColor="#FAFBFC" />
-      <ColorPaletteResources x:Key="Dark" Accent="#3BA7C9" RegionColor="#1B1D21" />
+      <ColorPaletteResources x:Key="Light" Accent="#129C80" RegionColor="#E6EAEF" AltHigh="#E6EAEF" AltMediumHigh="#E6EAEF"
+                             BaseHigh="#1A1F36" BaseMediumHigh="#3A4258" BaseMedium="#5A6478" ChromeMediumLow="#E6EAEF"
+                             ChromeLow="#E6EAEF" ListLow="#0D1A1F36" ListMedium="#1A1A1F36" ErrorText="#E04A1A" />
+      <ColorPaletteResources x:Key="Dark" Accent="#5CCFB4" RegionColor="#16191F" AltHigh="#16191F" AltMediumHigh="#16191F"
+                             BaseHigh="#E8EAEE" BaseMediumHigh="#C3C8D2" BaseMedium="#8B93A3" ChromeMediumLow="#16191F"
+                             ChromeLow="#16191F" ListLow="#0BFFFFFF" ListMedium="#14FFFFFF" ErrorText="#FF6A3D" />
     </FluentTheme.Palettes>
   </FluentTheme>
-  <Style Selector="Button, TextBox, ComboBox, NumericUpDown">
-    <Setter Property="CornerRadius" Value="8" />
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <!-- Fluent-Steuerelemente: Flächenfarbe, keine Rahmen -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#16191F" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#16191F" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#16191F" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#16191F" />
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackground" Color="#16191F" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver" Color="#16191F" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundPressed" Color="#16191F" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="#16191F" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackground" Color="#16191F" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#16191F" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#16191F" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="#16191F" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="AccentButtonBackground" Color="#5CCFB4" />
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#06201A" />
+          <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5CCFB4" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#06201A" />
+          <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#5CCFB4" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#06201A" />
+          <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#16191F" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#545B68" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#16191F" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#545B68" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#16191F" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#545B68" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#5CCFB4" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#16191F" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#16191F" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#16191F" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#16191F" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#16191F" />
+          <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FF6A3D" />
+          <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#FF6A3D" />
+          <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#FF6A3D" />
+          <SolidColorBrush x:Key="SdBg" Color="#16191F" />
+          <SolidColorBrush x:Key="SdGlow" Color="#1D222B" />
+          <SolidColorBrush x:Key="SdLine" Color="#0BFFFFFF" />
+          <SolidColorBrush x:Key="SdText" Color="#E8EAEE" />
+          <SolidColorBrush x:Key="SdMuted" Color="#8B93A3" />
+          <SolidColorBrush x:Key="SdFaint" Color="#545B68" />
+          <SolidColorBrush x:Key="SdAccent" Color="#5CCFB4" />
+          <SolidColorBrush x:Key="SdOnAccent" Color="#06201A" />
+          <SolidColorBrush x:Key="SdHot" Color="#FF6A3D" />
+          <SolidColorBrush x:Key="SdWarn" Color="#F2B84B" />
+          <SolidColorBrush x:Key="SdInfo" Color="#8AB7F7" />
+          <LinearGradientBrush x:Key="SdHotGradient" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#FF6A3D" Offset="0" />
+            <GradientStop Color="#FF9466" Offset="1" />
+          </LinearGradientBrush>
+          <BoxShadows x:Key="SdRaise">-6 -6 14 0 #0BFFFFFF, 9 9 22 0 #99000000</BoxShadows>
+          <BoxShadows x:Key="SdRaiseS">-3 -3 8 0 #0BFFFFFF, 5 5 12 0 #99000000</BoxShadows>
+          <BoxShadows x:Key="SdInset">inset 4 4 10 0 #99000000, inset -3 -3 8 0 #0BFFFFFF</BoxShadows>
+          <BoxShadows x:Key="SdGlowHot">0 10 28 0 #4DFF6A3D</BoxShadows>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <!-- Fluent-Steuerelemente: Flächenfarbe, keine Rahmen -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackground" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundPressed" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackground" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="AccentButtonBackground" Color="#129C80" />
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#129C80" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#129C80" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8892A6" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8892A6" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8892A6" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#129C80" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#F0541F" />
+          <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#F0541F" />
+          <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#F0541F" />
+          <SolidColorBrush x:Key="SdBg" Color="#E6EAEF" />
+          <SolidColorBrush x:Key="SdGlow" Color="#EEF1F5" />
+          <SolidColorBrush x:Key="SdLine" Color="#12141E32" />
+          <SolidColorBrush x:Key="SdText" Color="#1A1F36" />
+          <SolidColorBrush x:Key="SdMuted" Color="#5A6478" />
+          <SolidColorBrush x:Key="SdFaint" Color="#8892A6" />
+          <SolidColorBrush x:Key="SdAccent" Color="#129C80" />
+          <SolidColorBrush x:Key="SdOnAccent" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SdHot" Color="#F0541F" />
+          <SolidColorBrush x:Key="SdWarn" Color="#C98A12" />
+          <SolidColorBrush x:Key="SdInfo" Color="#2F6FD0" />
+          <LinearGradientBrush x:Key="SdHotGradient" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#F0541F" Offset="0" />
+            <GradientStop Color="#FF8452" Offset="1" />
+          </LinearGradientBrush>
+          <BoxShadows x:Key="SdRaise">-6 -6 14 0 #F2FFFFFF, 9 9 22 0 #8C96A3B8</BoxShadows>
+          <BoxShadows x:Key="SdRaiseS">-3 -3 8 0 #F2FFFFFF, 5 5 12 0 #8C96A3B8</BoxShadows>
+          <BoxShadows x:Key="SdInset">inset 4 4 10 0 #8C96A3B8, inset -3 -3 8 0 #F2FFFFFF</BoxShadows>
+          <BoxShadows x:Key="SdGlowHot">0 10 28 0 #4DF0541F</BoxShadows>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Grundlage: Fenster in Flächenfarbe -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource SdBg}" />
+    <Setter Property="Foreground" Value="{DynamicResource SdText}" />
+  </Style>
+
+  <!-- Radien: Eingabe 12 · Knopf 14 · Karte 18 · Kachel 22 · Panel 26 -->
+  <Style Selector="TextBox, ComboBox, NumericUpDown, AutoCompleteBox">
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="Button, ToggleButton, RepeatButton">
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="14,7" />
+  </Style>
+
+  <!-- Erhaben: Knöpfe. Hover hebt an, Klick drückt ein. -->
+  <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource SdRaiseS}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.15" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource SdRaise}" />
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource SdInset}" />
+  </Style>
+  <Style Selector="ToggleButton:checked">
+    <Setter Property="Foreground" Value="{DynamicResource SdAccent}" />
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="none" />
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+  <!-- Listenzeilen (viele Einträge): flach, Hover eingelassen -->
+  <Style Selector="Button.row /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="none" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource SdInset}" />
+    <Setter Property="Background" Value="{DynamicResource SdBg}" />
   </Style>
   <Style Selector="Button.accent">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+
+  <!-- Hauptbefehl: orange Kapsel mit Leuchten, höchstens einer pro Fenster -->
+  <Style Selector="Button.cta">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="20,9" />
+  </Style>
+  <Style Selector="Button.cta /template/ ContentPresenter#PART_ContentPresenter, Button.cta:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.cta:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SdHotGradient}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SdGlowHot}" />
+  </Style>
+
+  <!-- Eingelassen: Eingaben -->
+  <Style Selector="TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="BoxShadow" Value="{DynamicResource SdInset}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#Background">
+    <Setter Property="BoxShadow" Value="{DynamicResource SdInset}" />
+  </Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton /template/ ContentPresenter">
+    <Setter Property="BoxShadow" Value="none" />
+  </Style>
+
+  <!-- Flächen: Panel (erhaben), Kachel (erhaben klein), Mulde (eingelassen) -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource SdBg}" />
+    <Setter Property="CornerRadius" Value="26" />
+    <Setter Property="Padding" Value="24,20" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SdRaise}" />
+  </Style>
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{DynamicResource SdBg}" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Padding" Value="16,14" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SdRaiseS}" />
+  </Style>
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="{DynamicResource SdBg}" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SdInset}" />
+  </Style>
+
+  <!-- Schrift -->
   <Style Selector="TextBlock.h2">
-    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Margin" Value="0,18,0,4" />
-    <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SdText}" />
   </Style>
   <Style Selector="TextBlock.hint">
-    <Setter Property="Opacity" Value="0.7" />
+    <Setter Property="Foreground" Value="{DynamicResource SdMuted}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.error">
-    <Setter Property="Foreground" Value="#DC2626" />
+    <Setter Property="Foreground" Value="{DynamicResource SdHot}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Separator">
+    <Setter Property="Background" Value="{DynamicResource SdLine}" />
   </Style>
 </Styles>

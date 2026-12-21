@@ -15,7 +15,7 @@ public sealed record OverlayPalette(IBrush Surface, IBrush Border, IBrush Text, 
 /// </summary>
 public static class OverlayChrome
 {
-    public const double Radius = 8;      // Windows-11-Rundung
+    public const double Radius = 14;     // Soft Depth: Knopf/Karte
     public const double SmallRadius = 4; // Windows 11 "klein" (Taskleisten-Elemente)
 
     /// <summary>Overlays folgen dem Windows-Design von Taskleiste/Infobereich.</summary>
@@ -23,14 +23,9 @@ public static class OverlayChrome
 
     public static OverlayPalette PaletteFor(bool dark)
     {
-        var accent = dark ? Color.Parse("#4CC2FF") : Color.Parse("#005FB8");
-        var res = dark ? "SystemAccentColorLight2" : "SystemAccentColorDark1";
-        if (Application.Current?.TryGetResource(res, null, out var v) == true && v is Color c) accent = c;
-        return dark
-            ? new OverlayPalette(new SolidColorBrush(Color.Parse("#2C2C2C")), new SolidColorBrush(Color.Parse("#3D3D3D")),
-                Brushes.White, new SolidColorBrush(Color.Parse("#C8C8C8")), accent, true)
-            : new OverlayPalette(new SolidColorBrush(Color.Parse("#F9F9F9")), new SolidColorBrush(Color.Parse("#D6D6D6")),
-                new SolidColorBrush(Color.Parse("#1B1B1B")), new SolidColorBrush(Color.Parse("#5C5C5C")), accent, false);
+        // Soft Depth: Fläche = Hintergrund, Mint als Akzent.
+        var sd = SoftDepth.For(dark);
+        return new OverlayPalette(SoftDepth.Brush(sd.Bg), SoftDepth.Brush(Color.Parse(dark ? "#3A404B" : "#B4BDCB")), SoftDepth.Brush(sd.Text), SoftDepth.Brush(sd.Muted), sd.Accent, dark);
     }
 
     public static OverlayPalette Palette => PaletteFor(IsDark);
@@ -73,8 +68,8 @@ public static class OverlayChrome
 
     public static Color StateColor(string state, Color accent) => state switch
     {
-        "rec" => Color.Parse("#E5484D"),
-        "busy" => Color.Parse("#F5A524"),
+        "rec" => SoftDepth.Dark.Hot,
+        "busy" => SoftDepth.Dark.Warn,
         _ => accent,
     };
 

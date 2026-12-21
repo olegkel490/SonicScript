@@ -186,15 +186,25 @@ public class UiTests
         var dir = Environment.GetEnvironmentVariable("SCREENSHOT_DIR");
         if (string.IsNullOrEmpty(dir)) return;
         Directory.CreateDirectory(dir);
-        var w = new SettingsWindow(null!) { Width = 900, Height = 640 };
-        w.Show();
-        foreach (var (tab, i) in new[] { ("dictation", 1), ("modes", 3), ("diagnose", 8) })
+        foreach (var variant in new[] { Avalonia.Styling.ThemeVariant.Dark, Avalonia.Styling.ThemeVariant.Light })
         {
-            w.SelectTab(tab);
+            Application.Current!.RequestedThemeVariant = variant;
+            var w = new SettingsWindow(null!) { Width = 900, Height = 640 };
+            w.Show();
+            foreach (var (tab, i) in new[] { ("general", 0), ("dictation", 1), ("speech", 2), ("modes", 3), ("diagnose", 8) })
+            {
+                w.SelectTab(tab);
+                Dispatcher.UIThread.RunJobs();
+                w.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"settings-{variant}-{i}-{tab}.png"));
+            }
+            w.Close();
+            var m = new MeetingWindow("Ich") { Width = 680, Height = 560 };
+            m.Show();
             Dispatcher.UIThread.RunJobs();
-            w.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"settings-{i}-{tab}.png"));
+            m.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"meeting-{variant}.png"));
+            m.Close();
         }
-        w.Close();
+        Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         var ind = new RecordingIndicator();
         ind.ShowRecording(new Core.Settings.AppSettings().FindMode("mail")!, false);
         for (var k = 0; k < 10; k++) { ind.SetLevel(0.6f); Avalonia.Threading.DispatcherTimer.RunOnce(() => { }, TimeSpan.Zero); Dispatcher.UIThread.RunJobs(); }

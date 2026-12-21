@@ -24,28 +24,36 @@
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="TabItem:selected">
-      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="{DynamicResource SdBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource SdAccent}" />
+    </Style>
+    <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="BoxShadow" Value="{DynamicResource SdInset}" />
     </Style>
     <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
-      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource SdBg}" />
     </Style>
     <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
-      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="Margin" Value="8,12,0,0" />
     </Style>
-    <Style Selector="ScrollViewer > StackPanel">
-      <Setter Property="Margin" Value="24,12,28,20" />
-      <Setter Property="Spacing" Value="6" />
-      <Setter Property="MaxWidth" Value="760" />
+    <Style Selector="Border.page">
+      <Setter Property="Margin" Value="20,16,28,28" />
+      <Setter Property="MaxWidth" Value="780" />
       <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.page > StackPanel">
+      <Setter Property="Spacing" Value="6" />
     </Style>
   </Window.Styles>
 
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" Padding="16,10" BorderThickness="0,1,0,0" BorderBrush="#33808080">
+    <Border DockPanel.Dock="Bottom" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SdLine}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
           <Button x:Name="CancelButton" Content="{l:Tr common.cancel}" IsCancel="True" MinWidth="100" />
@@ -66,6 +74,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.ui_language}" />
             <ComboBox x:Name="UiLanguage" MinWidth="220" />
@@ -89,6 +98,7 @@
             <TextBlock x:Name="TransferStatus" Classes="hint" TextWrapping="Wrap" />
             <TextBlock x:Name="About" Classes="hint" Margin="0,16,0,0" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -101,11 +111,12 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.dictate}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:HotkeyBox Width="220" Combo="{Binding DictateHotkey}" />
-              <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding DictateTrigger}" ItemTemplate="{StaticResource EnumText}" />
+              <ComboBox Width="250" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding DictateTrigger}" ItemTemplate="{StaticResource EnumText}" />
             </StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.hint}" />
 
@@ -137,14 +148,14 @@
             <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.continue}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:HotkeyBox Width="220" Combo="{Binding ContinueHotkey}" />
-              <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding ContinueTrigger}" ItemTemplate="{StaticResource EnumText}" />
+              <ComboBox Width="250" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding ContinueTrigger}" ItemTemplate="{StaticResource EnumText}" />
             </StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.continue_hint}" TextWrapping="Wrap" />
 
             <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.translate}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:HotkeyBox Width="220" Combo="{Binding TranslateHotkey}" />
-              <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding TranslateTrigger}" ItemTemplate="{StaticResource EnumText}" />
+              <ComboBox Width="250" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding TranslateTrigger}" ItemTemplate="{StaticResource EnumText}" />
               <ComboBox Width="90" ItemsSource="{x:Static l:Choices.TranslateLanguages}" SelectedItem="{Binding TranslateLanguage}" />
             </StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.translate_hint}" TextWrapping="Wrap" />
@@ -155,7 +166,7 @@
             <TextBlock Classes="h2" Text="{l:Tr settings.hotkey.edit}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:HotkeyBox Width="220" Combo="{Binding EditHotkey}" />
-              <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding EditTrigger}" ItemTemplate="{StaticResource EnumText}" />
+              <ComboBox Width="250" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding EditTrigger}" ItemTemplate="{StaticResource EnumText}" />
             </StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.hotkey.edit_hint}" />
 
@@ -184,6 +195,7 @@
               <NumericUpDown Width="130" Minimum="0" Maximum="3600" Increment="5" FormatString="0" Value="{Binding Insertion.ClearClipboardAfterSeconds}" />
             </StackPanel>
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -196,6 +208,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.speech.engine}" />
             <ComboBox Width="360" ItemsSource="{x:Static l:Choices.Engines}" SelectedItem="{Binding Transcription.Engine}" ItemTemplate="{StaticResource EnumText}" />
@@ -241,6 +254,7 @@
             </Grid>
             <TextBlock Classes="hint" Text="{l:Tr settings.speech.groq_hint}" TextWrapping="Wrap" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -253,6 +267,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.modes.provider}" />
             <TextBlock Classes="hint" Text="{l:Tr settings.modes.provider_hint}" />
@@ -272,7 +287,7 @@
               <TextBox x:Name="LmKey" Grid.Row="3" Grid.Column="1" Margin="0,4" PasswordChar="•" />
             </Grid>
             <TextBlock x:Name="LmStatus" Classes="hint" />
-            <Border x:Name="BuiltInPanel" IsVisible="False" BorderBrush="#33808080" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+            <Border x:Name="BuiltInPanel" IsVisible="False" Classes="well" Margin="0,6,0,0">
               <StackPanel Spacing="6">
                 <TextBlock Text="{l:Tr settings.builtin.title}" FontWeight="SemiBold" />
                 <TextBlock Classes="hint" Text="{l:Tr settings.builtin.hint}" TextWrapping="Wrap" />
@@ -294,7 +309,7 @@
             <ItemsControl x:Name="ModesList">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border BorderBrush="#33808080" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                  <Border Classes="tile" Margin="0,0,0,14">
                     <Grid ColumnDefinitions="60,*,170,150" RowDefinitions="Auto,Auto,Auto,Auto">
                       <TextBox Text="{Binding Symbol}" Margin="0,0,6,0" ToolTip.Tip="{l:Tr settings.modes.symbol}" />
                       <TextBox Grid.Column="1" Text="{Binding Name}" Margin="0,0,6,0" ToolTip.Tip="{l:Tr settings.modes.name}" />
@@ -323,6 +338,7 @@
               <Button x:Name="AddTemplate" Content="{l:Tr settings.modes.from_template}" />
             </StackPanel>
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -335,6 +351,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.apps.hint}" />
             <Grid ColumnDefinitions="160,180,180,200,Auto" Margin="0,8,0,0">
@@ -365,6 +382,7 @@
               <Button x:Name="AddCurrentApp" Content="{l:Tr settings.apps.current}" />
             </StackPanel>
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -377,6 +395,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.notes.hint}" />
             <TextBlock Classes="h2" Text="{l:Tr settings.notes.folder}" />
@@ -387,7 +406,7 @@
             <TextBlock Classes="h2" Text="{l:Tr settings.notes.hotkey}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:HotkeyBox Width="220" Combo="{Binding Notes.Hotkey}" />
-              <ComboBox Width="180" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding Notes.Trigger}" ItemTemplate="{StaticResource EnumText}" />
+              <ComboBox Width="250" ItemsSource="{x:Static l:Choices.TriggerModes}" SelectedItem="{Binding Notes.Trigger}" ItemTemplate="{StaticResource EnumText}" />
             </StackPanel>
             <TextBlock Classes="h2" Text="{l:Tr settings.notes.mode}" />
             <ComboBox Width="220" ItemsSource="{Binding Modes}" SelectedValue="{Binding Notes.ModeId}"
@@ -403,6 +422,7 @@
             <TextBlock Classes="h2" Text="{l:Tr settings.notes.dock}" />
             <ComboBox Width="180" ItemsSource="{x:Static l:Choices.DockSides}" SelectedItem="{Binding Notes.LibraryDock}" ItemTemplate="{StaticResource EnumText}" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -415,6 +435,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <CheckBox IsChecked="{Binding Dictionary.LearnCorrections}" Content="{l:Tr settings.dict.learn}" />
             <TextBlock Classes="hint" Text="{l:Tr settings.dict.learn_hint}" TextWrapping="Wrap" />
@@ -453,6 +474,7 @@
             </ItemsControl>
             <Button x:Name="AddSnippet" Content="{l:Tr common.add}" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -465,6 +487,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <Grid x:Name="StatsGrid" ColumnDefinitions="Auto,*,*,*,*" Margin="0,4,0,0" />
             <TextBlock x:Name="StatsModes" Classes="hint" TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -480,6 +503,7 @@
             </StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.cost.limit_hint}" TextWrapping="Wrap" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -492,6 +516,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <TextBlock Classes="hint" Text="{l:Tr settings.diag.hint}" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
@@ -505,6 +530,7 @@
             <TextBlock x:Name="LocationInfo" TextWrapping="Wrap" />
             <Button x:Name="MoveApp" Content="{l:Tr settings.location.move}" Margin="0,6,0,0" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
 
@@ -517,6 +543,7 @@
           </StackPanel>
         </TabItem.Header>
         <ScrollViewer>
+          <Border Classes="panel page">
           <StackPanel>
             <CheckBox IsChecked="{Binding History.Enabled}" Content="{l:Tr settings.history.enabled}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -531,6 +558,7 @@
             </StackPanel>
             <StackPanel x:Name="HistoryList" Spacing="6" />
           </StackPanel>
+          </Border>
         </ScrollViewer>
       </TabItem>
     </TabControl>

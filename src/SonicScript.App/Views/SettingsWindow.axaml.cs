@@ -565,10 +565,10 @@ public sealed partial class SettingsWindow : Window
             {
                 var color = r.Status switch
                 {
-                    DiagnosticStatus.Ok => "#22A06B",
-                    DiagnosticStatus.Warning => "#D9A400",
-                    DiagnosticStatus.Error => "#E5484D",
-                    _ => "#888888",
+                    DiagnosticStatus.Ok => SoftDepth.Current.Accent.ToString(),
+                    DiagnosticStatus.Warning => SoftDepth.Current.Warn.ToString(),
+                    DiagnosticStatus.Error => SoftDepth.Current.Hot.ToString(),
+                    _ => SoftDepth.Current.Muted.ToString(),
                 };
                 var symbol = r.Status switch { DiagnosticStatus.Ok => "✓", DiagnosticStatus.Warning => "!", DiagnosticStatus.Error => "✕", _ => "–" };
                 panel.Children.Add(new StackPanel

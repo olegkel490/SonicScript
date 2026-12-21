@@ -13,9 +13,9 @@ public static class ModeIcons
 
     public static (Color Top, Color Bottom) Colors(string state) => state switch
     {
-        "rec" => (Color.Parse("#B91C1C"), Color.Parse("#F87171")),
-        "busy" => (Color.Parse("#B45309"), Color.Parse("#FBBF24")),
-        _ => (Color.Parse("#0E7490"), Color.Parse("#38BDF8")),
+        "rec" => (Color.Parse("#F0541F"), Color.Parse("#FF9466")),
+        "busy" => (Color.Parse("#C98A12"), Color.Parse("#F2B84B")),
+        _ => (Color.Parse("#129C80"), Color.Parse("#5CCFB4")),
     };
 
     public static WindowIcon Get(string symbol, string state)
